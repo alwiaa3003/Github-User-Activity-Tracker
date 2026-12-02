@@ -20,7 +20,6 @@ export async function SiteHeader() {
             <Link href="/billing" className="hover:underline">Plan</Link>
             <span className="hidden items-center gap-2 text-zinc-600 sm:flex dark:text-zinc-400">
               {user.image && (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={user.image} alt="" width={24} height={24} className="rounded-full" />
               )}
               {user.login}

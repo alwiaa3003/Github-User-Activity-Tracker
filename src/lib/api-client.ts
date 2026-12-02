@@ -29,7 +29,6 @@ export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<
     const err = (body as ApiErrorBody | null)?.error;
     if (res.status === 401) {
       const back = encodeURIComponent(window.location.pathname + window.location.search);
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`${window.location.origin}/signin?callbackUrl=${back}`);
     }
     throw new ApiClientError(err?.message ?? `Request failed (${res.status}).`, res.status, err?.code ?? "error");
