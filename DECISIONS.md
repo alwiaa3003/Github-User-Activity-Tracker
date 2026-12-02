@@ -60,3 +60,14 @@ One line per decision: what was chosen, and why.
 - No `temperature` is sent: Gemini 3.6+ ignores custom sampling values.
 - Prompt injection: GitHub text is put inside a single `<untrusted_github_data>` block with `<`/`>` replaced so it can't close the block, and the system prompt says to treat it as data and never follow instructions found in it.
 - `GEMINI_BASE_URL` (optional, undocumented for normal use) points the SDK at a local fake Gemini server for end-to-end tests without a real key.
+
+## Phase 7 — Embeddings and RAG
+
+- Embedding model `gemini-embedding-2` at 768 dimensions. It takes the task as a text prefix (`task: search result | query: …` / `title: … | text: …`) instead of a `taskType` field, and each text is sent as its own Content object (a plain string list would be merged into one vector). `gemini-embedding-001` still works via `GEMINI_EMBEDDING_MODEL`; the module then sends `taskType` instead.
+- Vectors are L2-normalised before storage (harmless for gemini-embedding-2, required for embedding-001 at reduced sizes) and validated (exactly 768 finite numbers) before being written.
+- Each event's embedded text is its title + type + repo + date + body (capped at 2,000 chars).
+- Embedding runs after the `POST /api/profiles` response via Next's `after()`, in batches of 50 (one request each), and stops quietly on a rate limit. Leftover events are embedded (up to 100) at the start of the next search, so nothing is lost on the free tier.
+- Search always filters on `user_id` (and optionally profile ids / a start date) and orders by cosine distance using the HNSW index. pgvector's iterative index scan (`hnsw.iterative_scan = relaxed_order`, set per transaction with `set_config`, safe through Neon's pooler) keeps filtered searches from returning too few rows; results are re-sorted by distance.
+- If Gemini isn't configured or is rate-limited, search falls back to a parameterized keyword (`ILIKE ANY`) search with LIKE wildcards escaped, so chat and MCP keep working.
+- SQL builders are pure functions returning `{ text, values }`; only placeholder counts vary, never user text. They are unit-tested.
+- Verified end to end against Neon with a fake Gemini server: batching, relevance ordering, user scoping (a second user sees nothing) and keyword fallback.

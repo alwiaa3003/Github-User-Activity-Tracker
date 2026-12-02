@@ -7,9 +7,10 @@ import "server-only";
 // backoff (src/server/retry.ts). If Gemini still says "slow down", callers get
 // an AiError with kind "rate_limited" and a friendly message for the UI.
 import { ApiError, GoogleGenAI, type Content, type FunctionDeclaration, type Part } from "@google/genai";
+import { EMBEDDING_DIMENSIONS } from "./embedding-config";
 import { RetryGaveUpError, withRetry } from "./retry";
 
-export const EMBEDDING_DIMENSIONS = 768;
+export { EMBEDDING_DIMENSIONS };
 
 export function aiConfig() {
   return {

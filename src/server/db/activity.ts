@@ -1,5 +1,5 @@
 import "server-only";
-import { query } from "./pool";
+import { query, withTransaction } from "./pool";
 import type { ActivityEventRow, ActivityType } from "./types";
 
 // All columns except `embedding` (vectors are large and only used inside SQL).
@@ -143,6 +143,64 @@ export async function countsByType(
     [userId, profileId],
   );
   return Object.fromEntries(rows.map((r) => [r.type, r.count]));
+}
+
+/** Events that still need an embedding (newest first), optionally for one profile. */
+export async function listEventsMissingEmbedding(
+  userId: string,
+  limit: number,
+  profileId?: string,
+): Promise<ActivityEventRow[]> {
+  return query<ActivityEventRow>(
+    `SELECT ${EVENT_COLUMNS} FROM activity_events
+     WHERE user_id = $1 AND embedding IS NULL AND ($2::uuid IS NULL OR profile_id = $2::uuid)
+     ORDER BY occurred_at DESC
+     LIMIT $3`,
+    [userId, profileId ?? null, limit],
+  );
+}
+
+/** Stores embeddings (pgvector text form "[...]") for the user's events in one statement. */
+export async function setEmbeddings(
+  userId: string,
+  items: { id: string; vector: string }[],
+): Promise<number> {
+  if (items.length === 0) return 0;
+  const rows = await query<{ id: string }>(
+    `UPDATE activity_events e
+     SET embedding = v.embedding::vector
+     FROM unnest($2::uuid[], $3::text[]) AS v(id, embedding)
+     WHERE e.id = v.id AND e.user_id = $1
+     RETURNING e.id`,
+    [userId, items.map((i) => i.id), items.map((i) => i.vector)],
+  );
+  return rows.length;
+}
+
+export type SearchRow = {
+  id: string;
+  type: ActivityType;
+  repo_name: string;
+  title: string;
+  body: string | null;
+  url: string | null;
+  occurred_at: Date;
+  login: string;
+  distance: number | null;
+};
+
+/**
+ * Runs a query from src/server/rag/search-query.ts. Inside one transaction we
+ * turn on pgvector's iterative index scan, so filtering by user after the HNSW
+ * lookup still returns enough rows. set_config is used instead of SET because
+ * it never fails, even where the setting is unknown.
+ */
+export async function runSearch(built: { text: string; values: unknown[] }): Promise<SearchRow[]> {
+  return withTransaction(async (client) => {
+    await client.query("SELECT set_config('hnsw.iterative_scan', 'relaxed_order', true)");
+    const result = await client.query<SearchRow>(built.text, built.values);
+    return result.rows;
+  });
 }
 
 export async function getEventsByIds(userId: string, ids: string[]): Promise<ActivityEventRow[]> {

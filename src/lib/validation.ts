@@ -33,6 +33,12 @@ export const chatBody = z.object({
     .max(CHAT_MESSAGE_MAX_CHARS, `Messages are limited to ${CHAT_MESSAGE_MAX_CHARS} characters`),
 });
 
+export const searchBody = z.object({
+  query: z.string().trim().min(2, "Search for at least 2 characters").max(500),
+  username: githubUsername.optional(),
+  limit: z.number().int().min(1).max(25).optional(),
+});
+
 /** First error message from a failed parse, for showing to a user. */
 export function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Invalid input";
