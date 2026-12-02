@@ -39,3 +39,12 @@ One line per decision: what was chosen, and why.
 - User-written text is stored verbatim (minus NUL bytes, which Postgres rejects) and truncated (titles 300, bodies 2,000 chars). It is treated as untrusted data later, never sanitized into "safe" instructions.
 - Languages come from one call to the user's 100 most recently pushed owned repos (forks excluded), counted per repo. The events API has no language data.
 - Re-fetching a profile is idempotent (unique `(profile_id, github_event_id)` plus `ON CONFLICT DO NOTHING`), and usernames are looked up case-insensitively.
+
+## Phase 5 — Dashboard UI
+
+- Charts are plain SVG/CSS, no chart library: one weekly bar chart and two horizontal bar lists, so there are no extra dependencies and the code stays readable.
+- Every chart is single-series (one blue, validated ≥ 3:1 against the card surface in light and dark mode with the dataviz palette validator). There's no legend because each card's title names the series, values are always printed as text, and the weekly chart has a hover/focus tooltip plus a "Show as table" view.
+- The weekly chart measures its container and draws at real pixel size, so axis text stays 11 px on phones instead of shrinking with a scaled viewBox.
+- The dashboard is one client component that calls our own API routes; the server page only validates `?u=<login>` (used for deep links from chat). Dark mode follows the OS setting.
+- The timeline shows 25 events at a time ("Show more") out of the latest 100, grouped by day. GitHub text is rendered as escaped plain text, never as HTML.
+- Verified visually with headless Chrome screenshots (desktop, mobile, empty state, sign-in), with no console errors or CSP violations.

@@ -10,12 +10,13 @@ export async function SiteHeader() {
   return (
     <header className="border-b border-zinc-200 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4">
-        <Link href="/" className="font-semibold tracking-tight">
-          {siteConfig.name}
+        <Link href="/" className="shrink-0 font-semibold tracking-tight whitespace-nowrap" aria-label={siteConfig.name}>
+          <span className="hidden md:inline">{siteConfig.name}</span>
+          <span className="md:hidden">Activity Tracker</span>
         </Link>
         {user && (
-          <nav className="flex items-center gap-4 text-sm">
-            <Link href="/" className="hover:underline">Dashboard</Link>
+          <nav className="flex items-center gap-3 text-sm whitespace-nowrap sm:gap-4">
+            <Link href="/" className="hidden hover:underline sm:inline">Dashboard</Link>
             <Link href="/chat" className="hover:underline">Chat</Link>
             <Link href="/billing" className="hover:underline">Plan</Link>
             <span className="hidden items-center gap-2 text-zinc-600 sm:flex dark:text-zinc-400">

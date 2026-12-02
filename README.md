@@ -2,7 +2,7 @@
 
 A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see that developer's recent activity (pushes, pull requests, issues, comments) on a dashboard. You get a short AI-written summary, and you can chat with the data in plain English ("What did she work on last week?", "Compare these two developers"). Every answer cites the real commits and PRs it came from.
 
-> **Status:** Phases 1–4 of 11 are done. Later sections of this README fill in as each phase lands.
+> **Status:** Phases 1–5 of 11 are done. Later sections of this README fill in as each phase lands.
 
 ## Tech stack
 
@@ -141,7 +141,7 @@ docker-compose.yml
 | 2 | Database schema and migrations | ✅ Done | `migrations/`, `scripts/migrate.ts`, `src/server/db/` |
 | 3 | Auth and security | ✅ Done | `src/auth.ts`, `src/proxy.ts`, `src/server/session.ts`, `src/server/http.ts`, `src/server/rate-limit.ts`, `src/lib/validation.ts`, `next.config.ts` (headers) |
 | 4 | GitHub integration | ✅ Done | `src/server/github/client.ts`, `src/server/github/normalize.ts`, `src/server/profiles-service.ts`, `src/app/api/profiles/` |
-| 5 | Dashboard UI | ⏳ | — |
+| 5 | Dashboard UI | ✅ Done | `src/app/page.tsx`, `src/components/dashboard/` (search, timeline, top repos, languages, weekly SVG chart) |
 | 6 | AI summary (streaming) | ⏳ | — |
 | 7 | Embeddings and RAG | ⏳ | — |
 | 8 | Chat agent with citations | ⏳ | — |
