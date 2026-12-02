@@ -1,5 +1,7 @@
 # Local development services.
-# Phase 1 runs only Postgres + pgvector; the app service is added in Phase 11.
+# The default database is Neon (see .env.example). This Postgres + pgvector
+# service is an optional offline alternative; point DATABASE_URL at localhost
+# to use it. The app service is added in Phase 11.
 #
 #   docker compose up -d db      # start the database
 #   docker compose down          # stop it (data is kept in the named volume)

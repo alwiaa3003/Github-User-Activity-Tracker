@@ -2,7 +2,7 @@
 
 A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see that developer's recent activity (pushes, pull requests, issues, comments) on a dashboard. You get a short AI-written summary, and you can chat with the data in plain English ("What did she work on last week?", "Compare these two developers"). Every answer cites the real commits and PRs it came from.
 
-> **Status:** Phase 1 of 11 (foundation) is done. Later sections of this README fill in as each phase lands.
+> **Status:** Phases 1–2 of 11 are done (foundation, database). Later sections of this README fill in as each phase lands.
 
 ## Tech stack
 
@@ -10,7 +10,7 @@ A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see th
 | --- | --- |
 | Framework | Next.js 16 (App Router), TypeScript (strict), Tailwind CSS v4 |
 | Backend | Next.js Route Handlers (`src/app/api/...`) |
-| Database | PostgreSQL + pgvector |
+| Database | Neon PostgreSQL + pgvector, raw SQL via `pg` (node-postgres), no ORM. Numbered `.sql` migrations in `/migrations` |
 | Auth | Auth.js with GitHub OAuth |
 | LLM | Anthropic Claude via `@anthropic-ai/sdk` (model from `ANTHROPIC_MODEL`) |
 | Embeddings | Voyage AI `voyage-3.5` (1024 dimensions) |
@@ -20,17 +20,18 @@ A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see th
 
 ## Local setup
 
-Prerequisites: Node.js 20.9 or newer, npm, and Docker Desktop (for the local database).
+Prerequisites: Node.js 20.9 or newer, npm, and a free [Neon](https://console.neon.tech) Postgres project. Docker is optional (only for a local database instead of Neon).
 
 ```bash
 # 1. Install dependencies
 npm install
 
-# 2. Create your env file and fill in the values (see "Environment variables")
+# 2. Create your env file and fill in the values (see "Environment variables").
+#    DATABASE_URL = Neon's *pooled* connection string (host contains "-pooler").
 cp .env.example .env
 
-# 3. Start Postgres + pgvector
-npm run db:up
+# 3. Create the tables (enables pgvector, runs every pending migration)
+npm run migrate
 
 # 4. Run the app
 npm run dev        # http://localhost:3000
@@ -46,7 +47,30 @@ Smoke test: `curl http://localhost:3000/api/health` returns `{"status":"ok",...}
 | `npm run build` / `npm start` | Production build and serve |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript type check (`tsc --noEmit`) |
-| `npm run db:up` / `npm run db:down` | Start or stop the local Postgres container |
+| `npm run migrate` | Apply pending SQL migrations |
+| `npm run migrate:status` | List applied and pending migrations |
+| `npm run db:up` / `npm run db:down` | Optional: start or stop a local Postgres container instead of Neon |
+
+## Database
+
+There's no ORM. The app talks to Postgres with plain SQL through [`pg`](https://node-postgres.com).
+
+- **Migrations** live in [`migrations/`](migrations) as numbered files (`001_init.sql`, `002_…sql`). `npm run migrate` ([`scripts/migrate.ts`](scripts/migrate.ts)) applies the pending ones in order, each in its own transaction, and records them in a `schema_migrations` table with a checksum. If an applied file is later edited, the script stops with an error. To change the schema, add a new file; never edit an old one.
+- **Access code** lives in [`src/server/db/`](src/server/db): a shared connection pool (`pool.ts`), a row type per table (`types.ts`), and small query functions per table (`users.ts`, `profiles.ts`, `activity.ts`, `conversations.ts`, `messages.ts`). Import it with `import { db } from "@/server/db"`. These modules are `server-only`, so they can never end up in a browser bundle.
+- **Every query is parameterized** (`$1, $2, …`). User input is never concatenated into SQL. Bulk inserts pass arrays to `unnest()`, so the SQL text stays fixed.
+- **Every query is scoped by user.** Functions take the signed-in `userId` and filter on it. One user can't read or write another user's profiles, events or conversations.
+- **TLS:** connections to non-local hosts (Neon) always use TLS with certificate verification. `localhost` connections skip TLS.
+
+### Schema
+
+| Table | Purpose |
+| --- | --- |
+| `users` | People who sign in (GitHub id, login, plan `free`/`pro`) |
+| `github_profiles` | GitHub accounts a user tracks (unique per user, case-insensitive login) |
+| `activity_events` | Normalized events (type, repo, title, body, url, time, `details` jsonb) plus `embedding vector(1024)` with an HNSW cosine index |
+| `conversations` | Chat threads per user |
+| `messages` | Chat messages with a `citations` jsonb array |
+| `schema_migrations` | Bookkeeping for the migrate script |
 
 ## Environment variables
 
@@ -54,8 +78,8 @@ All variables are listed with comments in [`.env.example`](.env.example). None o
 
 | Variable | Used for | Where to get it |
 | --- | --- | --- |
-| `DATABASE_URL` | Postgres connection | Default matches `docker-compose.yml` |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Local DB container credentials | Choose your own |
+| `DATABASE_URL` | Postgres connection (Neon pooled string) | Neon dashboard → Connect → Connection pooling on |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Optional local Docker DB credentials | Choose your own |
 | `AUTH_SECRET` | Signs and encrypts session cookies | `npx auth secret` |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth sign-in | <https://github.com/settings/developers> |
 | `ANTHROPIC_API_KEY` | Claude summaries and chat | <https://console.anthropic.com/settings/keys> |
@@ -72,6 +96,9 @@ src/
   components/     React UI components
   lib/            Shared code that is safe on both server and client
   server/         Server-only modules (database, GitHub client, Claude, embeddings)
+    db/           Connection pool, row types, per-table query functions
+migrations/       Numbered .sql schema migrations
+scripts/          CLI scripts (migrate.ts)
 mcp/              Standalone MCP server (Phase 9)
 docker/           Container support files (Postgres init script)
 docker-compose.yml
@@ -82,7 +109,7 @@ docker-compose.yml
 | # | Phase | Status | Main code |
 | --- | --- | --- | --- |
 | 1 | Foundation | ✅ Done | `src/app`, `docker-compose.yml`, `.env.example`, `src/app/api/health/route.ts` |
-| 2 | Database schema and migrations | ⏳ | — |
+| 2 | Database schema and migrations | ✅ Done | `migrations/001_init.sql`, `scripts/migrate.ts`, `src/server/db/` |
 | 3 | Auth and security | ⏳ | — |
 | 4 | GitHub integration | ⏳ | — |
 | 5 | Dashboard UI | ⏳ | — |
