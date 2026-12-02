@@ -1,13 +1,3 @@
-// The chat agent's function-calling loop:
-//
-//   1. send the conversation + tool list to the model
-//   2. if it asks for tools, run them and send the results back, go to 1
-//   3. when it answers with text only, we're done
-//
-// It stops after MAX_STEPS rounds of tools; the final round is sent without
-// tools so the model must answer with what it has. The model step and the tool
-// runner are passed in as parameters, which keeps this file free of I/O and
-// easy to unit-test.
 import type { Citation } from "@/server/db/types";
 import { toolResultsTurn, type ChatTurn, type ModelStep, type ToolCall, type ToolDeclaration } from "../ai";
 import { SourceRegistry } from "./sources";
@@ -41,7 +31,7 @@ export async function runAgent(
     const isFinal = stepNo > MAX_STEPS;
     const step = await deps.step({
       system: deps.system,
-      history: [...turns], // a snapshot: later pushes don't change what this step saw
+      history: [...turns],
       tools: isFinal ? [] : deps.tools,
       onText: (delta) => {
         answer += delta;
@@ -55,7 +45,6 @@ export async function runAgent(
       return { text, citations: sources.citationsFor(text), steps: stepNo };
     }
 
-    // Run all requested tools (in parallel) and return every result in one turn.
     const results = await Promise.all(
       step.toolCalls.map(async (call) => {
         emit({ type: "tool", name: call.name, status: "start", args: call.args });
@@ -66,7 +55,6 @@ export async function runAgent(
     );
     turns.push(toolResultsTurn(results));
 
-    // Text written before a tool call ("Let me look that up") stays on screen; separate it from what follows.
     if (answer && !answer.endsWith("\n")) {
       answer += "\n\n";
       emit({ type: "text", delta: "\n\n" });

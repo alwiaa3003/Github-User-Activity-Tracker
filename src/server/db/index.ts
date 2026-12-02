@@ -1,4 +1,3 @@
-// Single import point for database access: `import { db } from "@/server/db"`.
 import * as activity from "./activity";
 import * as conversations from "./conversations";
 import * as messages from "./messages";

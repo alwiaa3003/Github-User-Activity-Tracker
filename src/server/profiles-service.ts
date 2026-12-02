@@ -1,6 +1,4 @@
 import "server-only";
-// Business logic for tracked profiles, shared by the API routes, the chat
-// agent's tools and the MCP server.
 import type { DashboardData } from "@/lib/api-types";
 import { db } from "./db";
 import type { GithubProfileRow, UserRow } from "./db/types";
@@ -18,7 +16,6 @@ export type RefreshResult = {
   inserted: number;
 };
 
-/** Maps GitHub failures to HTTP errors with friendly messages. */
 export function githubErrorToHttp(err: unknown): unknown {
   if (!(err instanceof GitHubError)) return err;
   switch (err.kind) {
@@ -34,10 +31,6 @@ export function githubErrorToHttp(err: unknown): unknown {
   }
 }
 
-/**
- * Fetches a GitHub user's profile, recent events and languages, and stores them
- * for `user`. Safe to call repeatedly: known events are skipped.
- */
 export async function refreshProfile(
   user: UserRow,
   username: string,
@@ -45,7 +38,6 @@ export async function refreshProfile(
 ): Promise<RefreshResult> {
   const gh = options.client ?? createGitHubClient({ token: options.githubToken });
   const existing = await db.profiles.getProfileByLogin(user.id, username);
-  // Plan limit: refreshing a tracked profile is always allowed; a new one must fit.
   if (!existing) await assertCanAddProfile(user);
 
   try {
@@ -67,7 +59,6 @@ export async function refreshProfile(
       languages,
     });
 
-    // Only new events need work; known ones are skipped by insertEvents anyway.
     const normalized = normalizeEvents(rawEvents);
     const known = await db.activity.existingGithubEventIds(user.id, profile.id, normalized.map((e) => e.githubEventId));
     const fresh = normalized.filter((e) => !known.has(e.githubEventId));
@@ -80,11 +71,6 @@ export async function refreshProfile(
   }
 }
 
-/**
- * GitHub's events API no longer includes commit messages in push events, so
- * for up to `max` of the newest pushes we ask the compare API for them.
- * Best effort: any failure just leaves that push without commit messages.
- */
 async function enrichPushCommits(gh: GitHubClient, events: NewActivityEvent[], max: number): Promise<NewActivityEvent[]> {
   const targets = new Set(events.filter(needsCommitEnrichment).slice(0, max).map((e) => e.githubEventId));
   return Promise.all(
@@ -101,7 +87,6 @@ async function enrichPushCommits(gh: GitHubClient, events: NewActivityEvent[], m
   );
 }
 
-/** Everything the dashboard shows for one tracked profile, or null if not tracked. */
 export async function getDashboard(userId: string, login: string): Promise<DashboardData | null> {
   const profile = await db.profiles.getProfileByLogin(userId, login);
   if (!profile) return null;

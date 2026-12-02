@@ -1,11 +1,4 @@
 import "server-only";
-// The ONLY module that talks to the AI provider (Google Gemini via @google/genai).
-// Everything else calls the functions exported here, so switching providers
-// means rewriting this one file.
-//
-// Free-tier friendliness: every call is retried on 429/5xx with exponential
-// backoff (src/server/retry.ts). If Gemini still says "slow down", callers get
-// an AiError with kind "rate_limited" and a friendly message for the UI.
 import { ApiError, GoogleGenAI, type Content, type FunctionDeclaration, type Part } from "@google/genai";
 import { EMBEDDING_DIMENSIONS } from "./embedding-config";
 import { RetryGaveUpError, withRetry } from "./retry";
@@ -17,7 +10,6 @@ export function aiConfig() {
     apiKey: process.env.GEMINI_API_KEY ?? "",
     model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
     embeddingModel: process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-2",
-    /** Optional override, used by tests and local mocks. */
     baseUrl: process.env.GEMINI_BASE_URL || undefined,
   };
 }
@@ -25,7 +17,6 @@ export function aiConfig() {
 export function isAiConfigured(): boolean {
   return aiConfig().apiKey.length > 0;
 }
-
 
 export type AiErrorKind = "not_configured" | "rate_limited" | "unavailable" | "bad_request";
 
@@ -47,20 +38,17 @@ function statusOf(err: unknown): number | null {
   return err instanceof ApiError ? err.status : null;
 }
 
-/** 429 (rate limit) and 5xx (temporary outages) are worth retrying. */
 export function isRetryableAiError(err: unknown): boolean {
   const status = statusOf(err);
   return status === 429 || (status !== null && status >= 500);
 }
 
-/** Gemini puts e.g. `"retryDelay": "17s"` in 429 error details. */
 export function suggestedRetryDelayMs(err: unknown): number | null {
   if (statusOf(err) !== 429 || !(err instanceof Error)) return null;
   const match = /retryDelay"?\s*:\s*"?(\d+(?:\.\d+)?)s/.exec(err.message);
   return match ? Math.ceil(Number(match[1]) * 1000) : null;
 }
 
-/** Turns SDK/network errors into an AiError with a message safe to show users. */
 export function toAiError(err: unknown): AiError {
   if (err instanceof AiError) return err;
   const inner = err instanceof RetryGaveUpError ? err.lastError : err;
@@ -72,7 +60,6 @@ export function toAiError(err: unknown): AiError {
   return new AiError(kind, FRIENDLY[kind]);
 }
 
-
 let client: GoogleGenAI | null = null;
 
 function getClient(): GoogleGenAI {
@@ -80,7 +67,6 @@ function getClient(): GoogleGenAI {
   if (!apiKey) throw new AiError("not_configured", FRIENDLY.not_configured);
   client ??= new GoogleGenAI({
     apiKey,
-    // We do our own retries (shorter waits, friendly errors), so turn off the SDK's.
     httpOptions: { baseUrl, retryOptions: { attempts: 1 }, timeout: 60_000 },
   });
   return client;
@@ -96,12 +82,6 @@ const retryOptions = {
     console.warn(`Gemini busy, retry ${attempt} in ${delayMs} ms`),
 };
 
-
-/**
- * Streams a text answer. Retries happen only before the first chunk arrives
- * (once text is on screen we can't take it back), so errors after that are
- * thrown from the iterator as AiError.
- */
 export async function streamText(input: {
   system: string;
   prompt: string;
@@ -136,15 +116,12 @@ export async function streamText(input: {
   })();
 }
 
-
 export type EmbedKind = "document" | "query";
 
-/** gemini-embedding-2 takes the task as a text prefix instead of a taskType field. */
 export function formatForEmbedding(text: string, kind: EmbedKind, title?: string): string {
   return kind === "query" ? `task: search result | query: ${text}` : `title: ${title || "none"} | text: ${text}`;
 }
 
-/** Scales a vector to length 1 (needed for some models at reduced dimensions). */
 export function l2Normalize(values: number[]): number[] {
   const norm = Math.sqrt(values.reduce((sum, v) => sum + v * v, 0));
   return norm === 0 ? values : values.map((v) => v / norm);
@@ -152,11 +129,6 @@ export function l2Normalize(values: number[]): number[] {
 
 export const EMBED_BATCH_SIZE = 50;
 
-/**
- * Embeds texts into 768-dimension vectors, one request per batch of 50.
- * Each text is its own Content object; with gemini-embedding-2, a plain list
- * of strings would be merged into ONE vector.
- */
 export async function embedTexts(
   items: { text: string; title?: string }[],
   kind: EmbedKind,
@@ -206,19 +178,12 @@ export async function embedTexts(
   return vectors;
 }
 
-
 export type ToolDeclaration = { name: string; description: string; parameters: Record<string, unknown> };
 export type ChatTurn = Content;
 export type ToolCall = { id?: string; name: string; args: Record<string, unknown> };
 
-/** What one model step produced: streamed text, tool calls, and the raw turn to keep in history. */
 export type ModelStep = { text: string; toolCalls: ToolCall[]; modelTurn: ChatTurn };
 
-/**
- * Runs one step of a function-calling conversation, streaming text deltas to
- * `onText`. The model's full turn is returned unchanged (it can contain
- * "thought signatures" that must be sent back exactly as received).
- */
 export async function runModelStep(input: {
   system: string;
   history: ChatTurn[];
@@ -242,7 +207,6 @@ export async function runModelStep(input: {
           contents: input.history,
           config: {
             systemInstruction: input.system,
-            // With no tools (the forced final step) the field is left out entirely.
             ...(functionDeclarations.length ? { tools: [{ functionDeclarations }] } : {}),
             maxOutputTokens: 4096,
           },
@@ -276,7 +240,6 @@ export async function runModelStep(input: {
   return { text, toolCalls, modelTurn: { role: "model", parts } };
 }
 
-/** Builds the user turn that returns tool results to the model. */
 export function toolResultsTurn(results: { call: ToolCall; output: unknown }[]): ChatTurn {
   return {
     role: "user",
@@ -286,7 +249,6 @@ export function toolResultsTurn(results: { call: ToolCall; output: unknown }[]):
   };
 }
 
-/** Test hook: lets unit tests inject a fake client. */
 export function __setGenAiClientForTests(fake: unknown): void {
   client = fake as GoogleGenAI | null;
 }

@@ -17,7 +17,7 @@ describe("RateLimiter", () => {
     now += 30_000;
     expect(limiter.check("u1").retryAfterSeconds).toBe(30);
 
-    now += 30_000; // window over
+    now += 30_000;
     expect(limiter.check("u1")).toMatchObject({ allowed: true, remaining: 2 });
   });
 

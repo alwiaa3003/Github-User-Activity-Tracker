@@ -4,9 +4,6 @@ import { useState } from "react";
 import type { ActivityEvent } from "@/lib/api-types";
 import { ACTIVITY_LABELS, dayLabel, timeAgo } from "@/lib/format";
 
-// Newest-first list of events, grouped by day. GitHub text is rendered as plain
-// text (React escapes it), never as HTML.
-
 function groupByDay(events: ActivityEvent[]): { day: string; events: ActivityEvent[] }[] {
   const groups = new Map<string, ActivityEvent[]>();
   for (const e of events) {

@@ -1,6 +1,3 @@
-// JSON shapes returned by the API. Shared by route handlers and the browser UI.
-// Dates are ISO strings because JSON has no Date type.
-
 export type ActivityTypeName =
   | "push"
   | "pull_request"
@@ -43,7 +40,6 @@ export type DashboardData = {
     total: number;
     byType: Record<string, number>;
     topRepos: { repo: string; count: number }[];
-    /** Weeks start on Monday (UTC); `week` is YYYY-MM-DD. */
     weekly: { week: string; count: number }[];
   };
 };
@@ -69,7 +65,6 @@ export type ChatMessage = {
 
 export type ConversationSummary = { id: string; title: string; updatedAt: string };
 
-/** One line of the POST /api/chat NDJSON stream. */
 export type ChatStreamEvent =
   | { type: "conversation"; id: string; title: string }
   | { type: "tool"; name: string; status: "start" | "done" | "error" }

@@ -1,5 +1,3 @@
-// POST /api/billing/dev-plan { plan: "free" | "pro" }
-// DEVELOPMENT ONLY: switch your own plan to try the limits. Returns 404 in production builds.
 import { z } from "zod";
 import { devPlanSwitchEnabled, setPlanFromBilling } from "@/server/billing";
 import { enforceRateLimit, HttpError, parseBody, route } from "@/server/http";

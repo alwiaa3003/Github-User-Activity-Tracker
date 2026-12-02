@@ -1,10 +1,7 @@
-// Helpers shared by every Route Handler: consistent JSON errors, body parsing
-// with zod, and a wrapper that turns thrown errors into responses.
 import { z } from "zod";
 import { firstIssue } from "@/lib/validation";
 import { rateLimiters, type RateLimitBucket } from "./rate-limit";
 
-/** An error that is safe to show to the user, with an HTTP status. */
 export class HttpError extends Error {
   constructor(
     readonly status: number,
@@ -17,7 +14,6 @@ export class HttpError extends Error {
   }
 }
 
-/** JSON error body used by every route: { error: { code, message } }. */
 export function errorResponse(err: unknown): Response {
   if (err instanceof HttpError) {
     return Response.json(
@@ -31,7 +27,6 @@ export function errorResponse(err: unknown): Response {
       { status: 400 },
     );
   }
-  // Unknown errors: log the details on the server, show a generic message.
   console.error("Unhandled API error:", err);
   return Response.json(
     { error: { code: "internal", message: "Something went wrong. Please try again." } },
@@ -39,10 +34,6 @@ export function errorResponse(err: unknown): Response {
   );
 }
 
-/**
- * Wraps a Route Handler so any thrown error becomes a JSON error response.
- *   export const GET = route(async (req) => { ... });
- */
 export function route<Ctx>(
   handler: (req: Request, ctx: Ctx) => Promise<Response>,
 ): (req: Request, ctx: Ctx) => Promise<Response> {
@@ -57,7 +48,6 @@ export function route<Ctx>(
 
 const MAX_BODY_BYTES = 16 * 1024;
 
-/** Reads a JSON body (max 16 KB) and validates it with a zod schema. */
 export async function parseBody<T extends z.ZodType>(req: Request, schema: T): Promise<z.infer<T>> {
   const text = await req.text();
   if (text.length > MAX_BODY_BYTES) {
@@ -76,7 +66,6 @@ export async function parseBody<T extends z.ZodType>(req: Request, schema: T): P
   return result.data;
 }
 
-/** Validates route params (or any plain object) with a zod schema. */
 export function parseParams<T extends z.ZodType>(value: unknown, schema: T): z.infer<T> {
   const result = schema.safeParse(value);
   if (!result.success) {
@@ -85,7 +74,6 @@ export function parseParams<T extends z.ZodType>(value: unknown, schema: T): z.i
   return result.data;
 }
 
-/** Throws a 429 HttpError if `key` has used up its allowance in `bucket`. */
 export function enforceRateLimit(bucket: RateLimitBucket, key: string): void {
   const result = rateLimiters[bucket].check(`${bucket}:${key}`);
   if (!result.allowed) {

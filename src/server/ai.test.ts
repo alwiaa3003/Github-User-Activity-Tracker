@@ -66,7 +66,6 @@ describe("streamText", () => {
   });
 
   it("reports a persistent rate limit as a friendly AiError", async () => {
-    // Suggested delay longer than our max wait -> give up immediately.
     __setGenAiClientForTests({ models: { generateContentStream: vi.fn().mockRejectedValue(apiError(429, '"retryDelay": "60s"')) } });
     await expect(streamText({ system: "s", prompt: "p" })).rejects.toMatchObject({ kind: "rate_limited" });
   });

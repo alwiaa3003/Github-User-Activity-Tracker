@@ -1,8 +1,3 @@
-// POST /api/profiles/:login/summary -> streams a short AI summary (text/plain).
-//
-// We wait for the first chunk before sending headers, so problems that happen
-// up front (AI not configured, rate limited) still return a proper JSON error
-// with the right status. Problems after that end the stream with a note.
 import { profileParams } from "@/lib/validation";
 import { AiError, streamText } from "@/server/ai";
 import { aiErrorToHttp } from "@/server/ai-http";

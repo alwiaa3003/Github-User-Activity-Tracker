@@ -1,15 +1,4 @@
 import "server-only";
-// The chat agent's tools. The same definitions are exposed over MCP.
-//
-// Each tool has:
-//   - `parameters`: a JSON Schema the model sees (written by hand to stay readable),
-//   - `input`: a zod schema that re-validates whatever the model sends,
-//   - `run`: the implementation. It returns plain JSON. Failures are returned
-//     as { error } so the model can recover (e.g. fetch a profile first).
-//
-// Every event handed to the model is registered in the SourceRegistry and gets
-// a `ref` number for citations. GitHub-written text is escaped and labelled as
-// untrusted.
 import { z } from "zod";
 import { githubUsername } from "@/lib/validation";
 import { db } from "../db";
@@ -42,7 +31,6 @@ function short(text: string | null, max: number): string | null {
   return escapeUntrusted(flat.length > max ? `${flat.slice(0, max - 1)}…` : flat);
 }
 
-/** The shape of one event as the model sees it. */
 function eventForModel(
   ctx: ToolContext,
   e: { id: string; login: string; type: string; repo_name: string; title: string; body: string | null; url: string | null; occurred_at: Date },
@@ -66,7 +54,6 @@ async function profileFor(ctx: ToolContext, login: string) {
 const notTracked = (login: string) => ({
   error: `"${login}" is not tracked yet. Call fetch_github_activity with this username first.`,
 });
-
 
 const searchInput = z.object({
   query: z.string().trim().min(2).max(300),
@@ -108,7 +95,6 @@ const searchTool: AgentTool = {
   },
 };
 
-
 const fetchInput = z.object({ username: githubUsername });
 
 const fetchTool: AgentTool = {
@@ -124,7 +110,6 @@ const fetchTool: AgentTool = {
   async run(args: z.infer<typeof fetchInput>, ctx) {
     try {
       const result = await refreshProfile(ctx.user, args.username, { githubToken: ctx.githubToken });
-      // Make the new events searchable right away (best effort, free-tier friendly).
       await embedPendingEvents(ctx.user.id, { profileId: result.profile.id, max: 100 });
       const latest = await db.activity.listEventsForProfile(ctx.user.id, result.profile.id, 8);
       return {
@@ -142,7 +127,6 @@ const fetchTool: AgentTool = {
     }
   },
 };
-
 
 const compareInput = z.object({
   usernames: z.array(githubUsername).min(2).max(4),
@@ -193,7 +177,6 @@ const compareTool: AgentTool = {
 
 export const AGENT_TOOLS: AgentTool[] = [searchTool, fetchTool, compareTool];
 
-/** Validates the model's arguments and runs a tool. Never throws for bad input. */
 export async function runTool(name: string, rawArgs: unknown, ctx: ToolContext): Promise<{ output: unknown; ok: boolean }> {
   const tool = AGENT_TOOLS.find((t) => t.name === name);
   if (!tool) return { ok: false, output: { error: `Unknown tool "${name}".` } };

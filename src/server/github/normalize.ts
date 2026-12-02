@@ -1,18 +1,6 @@
-// Turns raw GitHub "events API" objects into one clean, flat shape that the
-// rest of the app (database, dashboard, AI) can rely on.
-//
-// GitHub's payloads differ per event type and have changed over time (for
-// example, push events may or may not include a `commits` list), so every
-// field is read defensively and falls back to something sensible.
-//
-// NOTE: titles and bodies contain text written by GitHub users (commit
-// messages, PR descriptions). It is stored as plain data and is always treated
-// as untrusted by the AI layer.
-
 import type { ActivityType } from "@/server/db/types";
 import type { NewActivityEvent } from "@/server/db/activity";
 
-/** The minimal shape every GitHub event has. Everything else lives in `payload`. */
 export type RawGitHubEvent = {
   id: string;
   type: string;
@@ -24,7 +12,6 @@ export type RawGitHubEvent = {
 export const MAX_TITLE_CHARS = 300;
 export const MAX_BODY_CHARS = 2000;
 const MAX_COMMITS_KEPT = 20;
-
 
 type Obj = Record<string, unknown>;
 
@@ -38,10 +25,6 @@ function num(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-/**
- * Cleans user-written text: removes NUL characters (Postgres rejects them),
- * trims, and cuts to a maximum length.
- */
 export function cleanText(value: string | null, max: number): string | null {
   if (value === null) return null;
   const cleaned = value.replace(/\u0000/g, "").trim();
@@ -61,10 +44,8 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-
 type Normalized = Omit<NewActivityEvent, "githubEventId" | "repoName" | "occurredAt">;
 
-/** Returns null for events that cannot be used (missing id, repo or date). */
 export function normalizeEvent(raw: RawGitHubEvent): NewActivityEvent | null {
   const occurredAt = new Date(raw.created_at);
   if (!raw.id || !raw.repo?.name || Number.isNaN(occurredAt.getTime())) return null;
@@ -219,7 +200,6 @@ function normalizeByType(type: string, repo: string, repoUrl: string, p: Obj): N
       return { type: "star", title: `Starred ${repo}`, body: null, url: repoUrl, details: {} };
 
     default: {
-      // DeleteEvent, PublicEvent, MemberEvent, GollumEvent, ... kept with a generic title.
       const label = type.replace(/Event$/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
       return { type: "other" satisfies ActivityType, title: `${label} in ${repo}`, body: null, url: repoUrl, details: { githubType: type } };
     }
@@ -241,12 +221,10 @@ function normalizePush(repo: string, repoUrl: string, p: Obj): Normalized {
     };
   });
 
-  // Prefer GitHub's own count; fall back to the commits we can see.
   const count = num(p.size) ?? num(p.distinct_size) ?? rawCommits.length;
   const where = branch ? ` to ${branch}` : "";
   const title = count > 0 ? `Pushed ${plural(count, "commit")}${where}` : `Pushed${where} in ${repo}`;
 
-  // One commit -> link to it; several -> compare view; unknown -> head commit.
   const isZeroSha = (sha: string | null) => !sha || /^0+$/.test(sha);
   let url = repoUrl;
   if (commits.length === 1 && commits[0]!.sha) url = commits[0]!.url;
@@ -262,23 +240,17 @@ function normalizePush(repo: string, repoUrl: string, p: Obj): Normalized {
 
 export type CompareCommit = { sha: string; message: string };
 
-/** The "before" and "head" SHAs of a push, taken from its compare URL. */
 export function pushRange(event: NewActivityEvent): { before: string; head: string } | null {
   const m = /\/compare\/([0-9a-f]+)\.\.\.([0-9a-f]+)$/.exec(event.url ?? "");
   return m ? { before: m[1]!, head: m[2]! } : null;
 }
 
-/** True for push events whose payload had no commit list but does have a before...head range. */
 export function needsCommitEnrichment(event: NewActivityEvent): boolean {
   if (event.type !== "push") return false;
   const commits = (event.details as { commits?: unknown[] }).commits;
   return (!commits || commits.length === 0) && pushRange(event) !== null;
 }
 
-/**
- * Returns a copy of a push event filled in with commits fetched separately
- * (GitHub's events API no longer includes them in push payloads).
- */
 export function applyPushCommits(event: NewActivityEvent, commits: CompareCommit[]): NewActivityEvent {
   if (commits.length === 0) return event;
   const repoUrl = `https://github.com/${event.repoName}`;
@@ -298,7 +270,6 @@ export function applyPushCommits(event: NewActivityEvent, commits: CompareCommit
   };
 }
 
-/** Normalizes a list, dropping unusable events and duplicates. */
 export function normalizeEvents(raws: RawGitHubEvent[]): NewActivityEvent[] {
   const seen = new Set<string>();
   const out: NewActivityEvent[] = [];

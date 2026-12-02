@@ -1,5 +1,3 @@
-// GET  /api/profiles          -> the signed-in user's tracked profiles
-// POST /api/profiles {username} -> fetch that GitHub user's activity and store it
 import { after } from "next/server";
 import type { RefreshProfileResponse } from "@/lib/api-types";
 import { embedPendingEvents } from "@/server/rag";
@@ -24,8 +22,6 @@ export const POST = route(async (req) => {
 
   const result = await refreshProfile(user, username, { githubToken });
 
-  // Embed the new events for search after the response is sent, so the user
-  // doesn't wait. Anything left (e.g. rate-limited) is embedded on next search.
   if (result.inserted > 0) {
     after(() => embedPendingEvents(user.id, { profileId: result.profile.id }).then(() => undefined));
   }

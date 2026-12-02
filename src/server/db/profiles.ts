@@ -2,9 +2,6 @@ import "server-only";
 import { query } from "./pool";
 import type { GithubProfileRow } from "./types";
 
-// Every function takes the owning userId and filters on it, so one user can
-// never read or change another user's tracked profiles.
-
 export type ProfileInput = {
   githubId: string | number;
   login: string;
@@ -17,7 +14,6 @@ export type ProfileInput = {
   languages: Record<string, number>;
 };
 
-/** Inserts or refreshes a tracked profile and stamps last_fetched_at = now(). */
 export async function upsertProfile(userId: string, p: ProfileInput): Promise<GithubProfileRow> {
   const rows = await query<GithubProfileRow>(
     `INSERT INTO github_profiles
@@ -50,7 +46,6 @@ export async function upsertProfile(userId: string, p: ProfileInput): Promise<Gi
   return rows[0]!;
 }
 
-/** Case-insensitive lookup by GitHub username. */
 export async function getProfileByLogin(
   userId: string,
   login: string,
@@ -88,7 +83,6 @@ export async function countProfiles(userId: string): Promise<number> {
   return rows[0]?.count ?? 0;
 }
 
-/** Deletes a profile and (via ON DELETE CASCADE) its activity events. */
 export async function deleteProfile(userId: string, profileId: string): Promise<boolean> {
   const rows = await query<{ id: string }>(
     "DELETE FROM github_profiles WHERE user_id = $1 AND id = $2 RETURNING id",

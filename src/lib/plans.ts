@@ -1,18 +1,12 @@
-// Plans and their limits. Shared by the API (enforcement) and the UI (display).
-// Pure functions only, so they are easy to test.
-
 export type PlanId = "free" | "pro";
 
 export type PlanLimits = {
-  /** Max GitHub profiles tracked at the same time. */
   profiles: number;
-  /** Max chat messages sent per UTC day. */
   chatMessagesPerDay: number;
 };
 
 export const PLANS: Record<PlanId, { name: string; price: string; limits: PlanLimits }> = {
   free: { name: "Free", price: "$0", limits: { profiles: 5, chatMessagesPerDay: 20 } },
-  // BILLING STUB: Pro can't be bought yet (see src/server/billing.ts).
   pro: { name: "Pro", price: "$9 / month (coming soon)", limits: { profiles: 50, chatMessagesPerDay: 500 } },
 };
 
@@ -32,7 +26,6 @@ export function checkChatLimit(plan: PlanId, sentToday: number): LimitCheck {
   return { allowed: sentToday < limit, used: sentToday, limit };
 }
 
-/** When daily counters reset: the next midnight UTC. */
 export function nextUtcMidnight(now: Date = new Date()): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
 }
@@ -49,7 +42,6 @@ export function chatLimitMessage(plan: PlanId): string {
   return `You've used all ${chatMessagesPerDay} chat messages for today on the ${PLANS[plan].name} plan. The limit resets at midnight UTC${plan === "free" ? ", or upgrade to Pro" : ""}.`;
 }
 
-/** Usage numbers returned by GET /api/usage. */
 export type UsageSummary = {
   plan: PlanId;
   planName: string;

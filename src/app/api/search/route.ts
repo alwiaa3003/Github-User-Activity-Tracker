@@ -1,4 +1,3 @@
-// POST /api/search { query, username?, limit? } -> the signed-in user's most relevant stored events.
 import { searchBody } from "@/lib/validation";
 import { db } from "@/server/db";
 import { enforceRateLimit, HttpError, parseBody, route } from "@/server/http";

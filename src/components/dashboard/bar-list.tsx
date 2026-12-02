@@ -1,7 +1,3 @@
-// Horizontal bar list: a label and value in text colors, with a thin bar
-// showing the size relative to the largest item. Used for top repos and
-// languages. Values are always printed, so nothing depends on color alone.
-
 type Item = { label: string; value: number; href?: string };
 
 export function BarList({ items, unit, empty }: { items: Item[]; unit: string; empty: string }) {

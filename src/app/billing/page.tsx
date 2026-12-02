@@ -6,7 +6,6 @@ import { devPlanSwitchEnabled } from "@/server/billing";
 import { db } from "@/server/db";
 import { getUsageSummary } from "@/server/usage";
 
-// Plan & usage page. Billing itself is a stub (see src/server/billing.ts).
 export default async function BillingPage() {
   const session = await auth();
   const user = session?.user?.id ? await db.users.getUserById(session.user.id) : null;

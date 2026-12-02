@@ -1,16 +1,8 @@
-// Server-side GitHub REST API client.
-//
-// - Uses the signed-in user's OAuth token when available (5,000 requests/hour
-//   instead of 60 for anonymous calls). If that token is rejected (revoked),
-//   it retries once without a token.
-// - Turns every failure into a GitHubError with a clear `kind`, so the API
-//   can show a helpful message.
 import { z } from "zod";
 import type { RawGitHubEvent } from "./normalize";
 
 const API = "https://api.github.com";
 const TIMEOUT_MS = 10_000;
-/** GitHub's events API returns at most 300 events (3 pages of 100). */
 const MAX_EVENT_PAGES = 3;
 
 export type GitHubErrorKind = "not_found" | "rate_limited" | "network" | "upstream";
@@ -19,7 +11,6 @@ export class GitHubError extends Error {
   constructor(
     readonly kind: GitHubErrorKind,
     message: string,
-    /** For rate limits: when it is safe to try again. */
     readonly retryAt: Date | null = null,
   ) {
     super(message);
@@ -31,7 +22,6 @@ export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 export type GitHubClientOptions = {
   token?: string | null;
-  /** Injected in tests; defaults to the global fetch. */
   fetchImpl?: FetchLike;
 };
 
@@ -65,12 +55,11 @@ const repoSchema = z.object({
   fork: z.boolean().optional(),
 });
 
-/** Reads GitHub's rate-limit headers, if this response is a rate-limit error. */
 function rateLimitInfo(res: Response): Date | null {
   if (res.status !== 403 && res.status !== 429) return null;
   const remaining = res.headers.get("x-ratelimit-remaining");
-  const reset = res.headers.get("x-ratelimit-reset"); // unix seconds
-  const retryAfter = res.headers.get("retry-after"); // seconds (secondary limits)
+  const reset = res.headers.get("x-ratelimit-reset");
+  const retryAfter = res.headers.get("retry-after");
 
   if (retryAfter && Number.isFinite(Number(retryAfter))) {
     return new Date(Date.now() + Number(retryAfter) * 1000);
@@ -109,7 +98,6 @@ export function createGitHubClient(options: GitHubClientOptions = {}) {
       );
     }
 
-    // A rejected token (e.g. revoked by the user): drop it and retry anonymously once.
     if (res.status === 401 && token) {
       token = null;
       return request(path);
@@ -135,7 +123,6 @@ export function createGitHubClient(options: GitHubClientOptions = {}) {
   }
 
   return {
-    /** GET /users/{login}. Throws GitHubError("not_found") for unknown users. */
     async getUser(login: string): Promise<GitHubUser> {
       const json = await getJson(`/users/${encodeURIComponent(login)}`, `GitHub user "${login}" was not found.`);
       const parsed = userSchema.safeParse(json);
@@ -143,7 +130,6 @@ export function createGitHubClient(options: GitHubClientOptions = {}) {
       return parsed.data;
     },
 
-    /** GET /users/{login}/events, up to 300 most recent events (about 90 days max). */
     async getRecentEvents(login: string): Promise<RawGitHubEvent[]> {
       const events: RawGitHubEvent[] = [];
       for (let page = 1; page <= MAX_EVENT_PAGES; page++) {
@@ -156,12 +142,11 @@ export function createGitHubClient(options: GitHubClientOptions = {}) {
           const parsed = eventSchema.safeParse(item);
           if (parsed.success) events.push(parsed.data);
         }
-        if (list.length < 100) break; // last page
+        if (list.length < 100) break;
       }
       return events;
     },
 
-    /** Commits between two SHAs of a repo ("owner/name"), oldest first. */
     async getCompareCommits(repo: string, before: string, head: string): Promise<{ sha: string; message: string }[]> {
       const [owner, name] = repo.split("/");
       const path = `/repos/${encodeURIComponent(owner ?? "")}/${encodeURIComponent(name ?? "")}/compare/${encodeURIComponent(before)}...${encodeURIComponent(head)}`;
@@ -170,7 +155,6 @@ export function createGitHubClient(options: GitHubClientOptions = {}) {
       return parsed.data.commits.map((c) => ({ sha: c.sha, message: c.commit.message }));
     },
 
-    /** Language -> number of the user's own (non-fork) repos, from their 100 most recently pushed repos. */
     async getLanguages(login: string): Promise<Record<string, number>> {
       const json = await getJson(
         `/users/${encodeURIComponent(login)}/repos?type=owner&sort=pushed&per_page=100`,

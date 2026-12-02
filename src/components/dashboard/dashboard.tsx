@@ -12,15 +12,12 @@ import { SummaryPanel } from "./summary-panel";
 import { notifyUsageChanged, UsageMeter } from "@/components/usage-meter";
 import { WeeklyChart } from "./weekly-chart";
 
-// The main dashboard: search box + tracked profiles on the left, the selected
-// profile's activity on the right. Data comes from our own API routes.
-
 export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
   const [selected, setSelected] = useState<string | null>(initialLogin);
   const [data, setData] = useState<DashboardData | null>(null);
   const [loadingData, setLoadingData] = useState(false);
-  const [busyLogin, setBusyLogin] = useState<string | null>(null); // profile being fetched from GitHub
+  const [busyLogin, setBusyLogin] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -52,8 +49,6 @@ export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
     [loadDashboard],
   );
 
-  // First load: the tracked list, then the profile from the URL or the most recent one.
-  // State is only set inside the fetch callbacks, and ignored if the component unmounted.
   useEffect(() => {
     let cancelled = false;
     apiFetch<{ profiles: ProfileSummary[] }>("/api/profiles")
@@ -74,7 +69,6 @@ export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
     };
   }, [initialLogin, loadDashboard]);
 
-  /** Fetches fresh activity from GitHub (adds the profile if new), then shows it. */
   async function track(username: string) {
     setBusyLogin(username.toLowerCase());
     setError(null);
@@ -143,7 +137,6 @@ export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
     </div>
   );
 }
-
 
 function SearchForm({ busy, onSubmit }: { busy: boolean; onSubmit: (username: string) => void }) {
   const [value, setValue] = useState("");
@@ -216,7 +209,7 @@ function ProfileList(props: {
             <li key={p.id} className={`group flex items-center gap-2 rounded-md px-2 py-1.5 ${isSelected ? "bg-zinc-200/70 dark:bg-zinc-800" : "hover:bg-zinc-100 dark:hover:bg-zinc-900"}`}>
               <button type="button" onClick={() => props.onSelect(p.login)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                 {p.avatarUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element -- small avatar
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.avatarUrl} alt="" width={24} height={24} className="rounded-full" />
                 )}
                 <span className="min-w-0">
@@ -263,7 +256,7 @@ function ProfileView({ data }: { data: DashboardData }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-4 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
         {profile.avatarUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- avatar from GitHub
+          // eslint-disable-next-line @next/next/no-img-element
           <img src={profile.avatarUrl} alt="" width={56} height={56} className="rounded-full" />
         )}
         <div className="min-w-0 flex-1">

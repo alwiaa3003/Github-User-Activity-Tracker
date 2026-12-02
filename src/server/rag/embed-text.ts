@@ -1,6 +1,3 @@
-// The text we embed for each event (pure, so it is unit-testable).
-// Title + repo + type + date gives the "what/where/when"; the body adds detail.
-
 export type EmbeddableEvent = {
   type: string;
   repo_name: string;

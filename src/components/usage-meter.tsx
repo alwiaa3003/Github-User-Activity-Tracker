@@ -5,9 +5,6 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import type { UsageSummary } from "@/lib/plans";
 
-// Small "plan + usage" box. Other components call notifyUsageChanged() after
-// actions that use quota, and every meter on the page refreshes.
-
 const EVENT = "usage-changed";
 
 export function notifyUsageChanged() {

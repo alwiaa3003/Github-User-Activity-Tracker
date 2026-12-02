@@ -5,9 +5,6 @@ import { useState } from "react";
 import { apiFetch, errorMessage } from "@/lib/api-client";
 import type { PlanId } from "@/lib/plans";
 
-// Upgrade button (BILLING STUB: the API answers 501) and, in development only,
-// buttons to switch plans so the limits can be tried out.
-
 export function BillingActions({ plan, devSwitch }: { plan: PlanId; devSwitch: boolean }) {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);

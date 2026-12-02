@@ -1,19 +1,3 @@
-/**
- * Standalone MCP server (stdio) exposing the chat agent's tools to MCP clients
- * such as Claude Desktop:
- *   - search_activity        semantic search over stored activity
- *   - fetch_github_activity  fetch/refresh a GitHub user's activity
- *   - compare_users          compare tracked users
- *
- * It reuses the app's code (src/server/agent/tools.ts) and database, and acts
- * on behalf of ONE app user, named by MCP_USER_LOGIN (sign in to the web app
- * once first). Plan limits apply exactly as in the web app.
- *
- * Run:  npm run mcp        (see README for the Claude Desktop config)
- *
- * IMPORTANT: stdout carries the MCP protocol. Never console.log here; all
- * logging goes to stderr.
- */
 import { loadEnvConfig } from "@next/env";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -24,8 +8,6 @@ import { db, getPool } from "@/server/db";
 const log = (...args: unknown[]) => console.error("[mcp]", ...args);
 
 async function main() {
-  // npm runs this from the project folder, which holds .env. Silence the
-  // "Loaded env" message: it would otherwise go to stdout.
   loadEnvConfig(process.cwd(), false, { info: () => {}, error: log });
 
   const login = process.env.MCP_USER_LOGIN?.trim();
@@ -43,7 +25,6 @@ async function main() {
       async (args) => {
         const sources = new SourceRegistry();
         const { output, ok } = await runTool(tool.name, args, { user, githubToken, sources });
-        // MCP clients don't post-process [ref] numbers, so include each source's URL.
         const body = { ...(output as object), sources: sources.all() };
         return { content: [{ type: "text" as const, text: JSON.stringify(body, null, 2) }], isError: !ok };
       },

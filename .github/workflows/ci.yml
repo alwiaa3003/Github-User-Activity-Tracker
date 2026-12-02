@@ -1,6 +1,3 @@
-# Continuous integration: runs on every push and pull request.
-# Needs no secrets: unit tests mock GitHub and Gemini, and the migration job
-# uses a throwaway Postgres + pgvector service container.
 name: CI
 
 on:

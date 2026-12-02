@@ -8,8 +8,6 @@ import { CHAT_MESSAGE_MAX_CHARS } from "@/lib/validation";
 import { notifyUsageChanged, UsageMeter } from "@/components/usage-meter";
 import { CitationList, MessageContent } from "./message-content";
 
-// Chat page: conversation list on the left, messages and composer on the right.
-// Answers stream in as NDJSON events from POST /api/chat.
 
 const TOOL_LABELS: Record<string, string> = {
   search_activity: "Searching activity",
@@ -41,7 +39,6 @@ export function ChatApp({ initialConversationId }: { initialConversationId: stri
     setConversations(res.conversations);
   }, []);
 
-  // Initial load (state is set only inside the fetch callbacks).
   useEffect(() => {
     let cancelled = false;
     apiFetch<{ conversations: ConversationSummary[] }>("/api/conversations")
@@ -98,7 +95,6 @@ export function ChatApp({ initialConversationId }: { initialConversationId: stri
     setTools([]);
     setStreaming(true);
 
-    // Temporary ids until the server's ids arrive.
     const n = ++localId.current;
     const assistantId = `pending-assistant-${n}`;
     setMessages((m) => [
@@ -138,7 +134,6 @@ export function ChatApp({ initialConversationId }: { initialConversationId: stri
       await loadConversations();
     } catch (err) {
       setError(errorMessage(err));
-      // Remove the empty assistant bubble if nothing arrived.
       setMessages((m) => m.filter((msg) => msg.id !== assistantId || msg.content));
     } finally {
       setStreaming(false);

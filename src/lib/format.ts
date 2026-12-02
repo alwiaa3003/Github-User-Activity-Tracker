@@ -1,12 +1,9 @@
-// Dates are shown in the viewer's locale.
-
 const numberFormat = new Intl.NumberFormat("en-US");
 
 export function formatNumber(n: number | null | undefined): string {
   return n === null || n === undefined ? "—" : numberFormat.format(n);
 }
 
-/** "3h ago", "2d ago", or a date for anything older than a week. */
 export function timeAgo(iso: string, now: Date = new Date()): string {
   const then = new Date(iso);
   const seconds = Math.round((now.getTime() - then.getTime()) / 1000);
@@ -20,12 +17,10 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
   return then.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** "Mon, Nov 17" — used for timeline day headings. */
 export function dayLabel(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 }
 
-/** "Nov 17" for a YYYY-MM-DD week start (interpreted as UTC). */
 export function weekLabel(yyyyMmDd: string): string {
   return new Date(`${yyyyMmDd}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 }

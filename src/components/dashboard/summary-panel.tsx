@@ -3,15 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { errorMessage, streamFromApi } from "@/lib/api-client";
 
-// "AI summary" card: streams a short summary of the stored activity from Gemini.
-
 export function SummaryPanel({ login }: { login: string }) {
   const [text, setText] = useState("");
   const [status, setStatus] = useState<"idle" | "streaming" | "done" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // Stop any running stream when switching profiles or leaving the page.
   useEffect(() => () => abortRef.current?.abort(), [login]);
 
   async function generate() {

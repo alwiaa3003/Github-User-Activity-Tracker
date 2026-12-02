@@ -2,7 +2,6 @@ import "server-only";
 import { query, withTransaction } from "./pool";
 import type { ActivityEventRow, ActivityType } from "./types";
 
-// All columns except `embedding` (vectors are large and only used inside SQL).
 const EVENT_COLUMNS = `id, user_id, profile_id, github_event_id, type, repo_name, title, body,
   url, occurred_at, details, created_at`;
 
@@ -17,16 +16,6 @@ export type NewActivityEvent = {
   details: Record<string, unknown>;
 };
 
-/**
- * Bulk-inserts events for one profile. Events already stored (same GitHub
- * event id) are skipped, so re-fetching a profile is idempotent.
- *
- * Uses one query with unnest() over array parameters instead of building a
- * VALUES list, so the SQL text is fixed and every value stays parameterized.
- * The profile must belong to userId (checked in the WHERE EXISTS).
- *
- * Returns the number of newly inserted events.
- */
 export async function insertEvents(
   userId: string,
   profileId: string,
@@ -60,7 +49,6 @@ export async function insertEvents(
   return rows.length;
 }
 
-/** Which of these GitHub event ids are already stored for the profile. */
 export async function existingGithubEventIds(
   userId: string,
   profileId: string,
@@ -75,7 +63,6 @@ export async function existingGithubEventIds(
   return new Set(rows.map((r) => r.github_event_id));
 }
 
-/** Newest-first events for one profile. */
 export async function listEventsForProfile(
   userId: string,
   profileId: string,
@@ -106,10 +93,6 @@ export async function topRepos(
   );
 }
 
-/**
- * Event counts per week (weeks start on Monday, UTC) for the last `weeks`
- * weeks, including weeks with zero events, oldest first.
- */
 export async function weeklyCounts(
   userId: string,
   profileId: string,
@@ -143,7 +126,6 @@ export async function countsByType(
   return Object.fromEntries(rows.map((r) => [r.type, r.count]));
 }
 
-/** Events that still need an embedding (newest first), optionally for one profile. */
 export async function listEventsMissingEmbedding(
   userId: string,
   limit: number,
@@ -158,7 +140,6 @@ export async function listEventsMissingEmbedding(
   );
 }
 
-/** Stores embeddings (pgvector text form "[...]") for the user's events in one statement. */
 export async function setEmbeddings(
   userId: string,
   items: { id: string; vector: string }[],
@@ -187,12 +168,6 @@ export type SearchRow = {
   distance: number | null;
 };
 
-/**
- * Runs a query from src/server/rag/search-query.ts. Inside one transaction we
- * turn on pgvector's iterative index scan, so filtering by user after the HNSW
- * lookup still returns enough rows. set_config is used instead of SET because
- * it never fails, even where the setting is unknown.
- */
 export async function runSearch(built: { text: string; values: unknown[] }): Promise<SearchRow[]> {
   return withTransaction(async (client) => {
     await client.query("SELECT set_config('hnsw.iterative_scan', 'relaxed_order', true)");
@@ -208,7 +183,6 @@ export type PeriodStats = {
   topRepos: { repo: string; count: number }[];
 };
 
-/** Activity numbers for one profile since a given time (used by compare_users). */
 export async function periodStats(userId: string, profileId: string, since: Date): Promise<PeriodStats> {
   const [totals, types, repos] = await Promise.all([
     query<{ total: number; active_days: number }>(

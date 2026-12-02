@@ -10,10 +10,6 @@ export type GithubIdentity = {
   avatarUrl: string | null;
 };
 
-/**
- * Creates the user on first sign-in, or refreshes their GitHub details on later
- * sign-ins. The plan is never touched here.
- */
 export async function upsertUserFromGithub(identity: GithubIdentity): Promise<UserRow> {
   const rows = await query<UserRow>(
     `INSERT INTO users (github_id, login, name, email, avatar_url)
@@ -34,7 +30,6 @@ export async function getUserById(id: string): Promise<UserRow | null> {
   return rows[0] ?? null;
 }
 
-/** Case-insensitive lookup by GitHub username (used by the MCP server). */
 export async function getUserByLogin(login: string): Promise<UserRow | null> {
   const rows = await query<UserRow>("SELECT * FROM users WHERE lower(login) = lower($1) LIMIT 1", [login]);
   return rows[0] ?? null;

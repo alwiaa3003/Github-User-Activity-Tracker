@@ -1,6 +1,3 @@
-// Runs before every matched request (Next.js 16 "proxy", formerly middleware).
-// Blocks signed-out users: pages redirect to /signin, API routes get a 401.
-// Route handlers still check the session themselves (src/server/session.ts).
 import { NextResponse, type NextRequest } from "next/server";
 import { readSessionToken } from "@/server/auth-token";
 
@@ -30,6 +27,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // Everything except Next.js internals and static files.
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

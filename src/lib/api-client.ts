@@ -1,5 +1,3 @@
-// Browser-side helper for calling our own API routes.
-// Turns error responses ({ error: { code, message } }) into ApiClientError.
 import type { ApiErrorBody } from "./api-types";
 
 export class ApiClientError extends Error {
@@ -30,9 +28,8 @@ export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<
   if (!res.ok) {
     const err = (body as ApiErrorBody | null)?.error;
     if (res.status === 401) {
-      // Session expired: a full page load to sign in (clears client state), then back here.
       const back = encodeURIComponent(window.location.pathname + window.location.search);
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full reload is intended here
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`${window.location.origin}/signin?callbackUrl=${back}`);
     }
     throw new ApiClientError(err?.message ?? `Request failed (${res.status}).`, res.status, err?.code ?? "error");
@@ -40,10 +37,6 @@ export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<
   return body as T;
 }
 
-/**
- * POSTs to a streaming endpoint and calls `onChunk` with each piece of text
- * as it arrives. Error responses (JSON) become ApiClientError.
- */
 export async function streamFromApi(url: string, body: unknown, onChunk: (text: string) => void, signal?: AbortSignal): Promise<void> {
   let res: Response;
   try {
@@ -64,7 +57,6 @@ export async function streamFromApi(url: string, body: unknown, onChunk: (text: 
   }
 }
 
-/** Like streamFromApi, but for NDJSON: calls `onEvent` with each parsed line. */
 export async function streamNdjson<T>(url: string, body: unknown, onEvent: (event: T) => void, signal?: AbortSignal): Promise<void> {
   let buffer = "";
   await streamFromApi(
@@ -73,7 +65,7 @@ export async function streamNdjson<T>(url: string, body: unknown, onEvent: (even
     (chunk) => {
       buffer += chunk;
       const lines = buffer.split("\n");
-      buffer = lines.pop() ?? ""; // keep a partial last line for the next chunk
+      buffer = lines.pop() ?? "";
       for (const line of lines) if (line.trim()) onEvent(JSON.parse(line) as T);
     },
     signal,
@@ -81,7 +73,6 @@ export async function streamNdjson<T>(url: string, body: unknown, onEvent: (even
   if (buffer.trim()) onEvent(JSON.parse(buffer) as T);
 }
 
-/** Human message for any thrown value. */
 export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "Something went wrong.";
 }

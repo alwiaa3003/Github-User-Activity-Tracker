@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { auth, signIn } from "@/auth";
 import { siteConfig } from "@/lib/site";
 
-// Only allow redirects back into this app (prevents open-redirect tricks).
 function safeCallbackUrl(value: string | string[] | undefined): string {
   const url = Array.isArray(value) ? value[0] : value;
   return url && url.startsWith("/") && !url.startsWith("//") ? url : "/";

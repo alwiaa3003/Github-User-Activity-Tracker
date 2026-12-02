@@ -1,17 +1,3 @@
-/**
- * Applies the numbered SQL files in /migrations, in order, and records each
- * one in the `schema_migrations` table so it never runs twice.
- *
- *   npm run migrate            apply pending migrations
- *   npm run migrate -- --status list applied / pending migrations only
- *
- * Each migration runs in its own transaction: a failing file is rolled back
- * completely and later files are not attempted.
- *
- * Safe with Neon's pooled (PgBouncer, transaction mode) connection string:
- * it takes a transaction-scoped advisory lock instead of a session lock, so
- * two concurrent deploys cannot apply the same migration twice.
- */
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { loadEnvConfig } from "@next/env";
@@ -19,7 +5,6 @@ import { Client } from "pg";
 import { getDbConfig } from "../src/server/db/config";
 import { migrationChecksum, orderMigrationFiles } from "./migrations";
 
-// Arbitrary constant that identifies "the migration lock" for pg_advisory_xact_lock.
 const MIGRATION_LOCK_KEY = 727_001;
 const MIGRATIONS_DIR = path.join(process.cwd(), "migrations");
 
@@ -36,8 +21,6 @@ async function loadMigrations(): Promise<Migration[]> {
 }
 
 async function main() {
-  // Loads .env / .env.local like Next.js does. Variables already set in the
-  // shell take precedence, so `DATABASE_URL=... npm run migrate` works too.
   loadEnvConfig(process.cwd());
   const statusOnly = process.argv.includes("--status");
 
@@ -83,8 +66,6 @@ async function main() {
           continue;
         }
 
-        // The file is trusted, developer-written SQL (never user input), so it
-        // is sent as-is; it may contain several statements.
         await client.query(m.sql);
         await client.query("INSERT INTO schema_migrations (name, checksum) VALUES ($1, $2)", [
           m.name,

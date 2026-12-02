@@ -1,12 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { ChatCitation } from "@/lib/api-types";
 
-// Renders an assistant answer safely: no HTML is ever injected. Supports
-// paragraphs, "- " bullet lists, **bold**, and [n] citation markers, which
-// become links to the cited GitHub commit/PR/issue. Unknown numbers stay text.
-
 function renderInline(text: string, citations: Map<number, ChatCitation>, keyPrefix: string): ReactNode[] {
-  // Split on **bold** and [1] / [1, 2] markers, keeping the delimiters.
   const tokens = text.split(/(\*\*[^*]+\*\*|\[\d+(?:\s*,\s*\d+)*\])/g);
   return tokens.map((token, i) => {
     const key = `${keyPrefix}-${i}`;

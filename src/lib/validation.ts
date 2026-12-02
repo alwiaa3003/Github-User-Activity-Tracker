@@ -1,11 +1,5 @@
-// zod schemas for every input the API accepts. Shared by server and client
-// (the client uses them for instant form feedback; the server re-validates).
 import { z } from "zod";
 
-/**
- * GitHub usernames: 1-39 characters, letters, digits and single hyphens,
- * cannot start or end with a hyphen.
- */
 export const githubUsername = z
   .string()
   .trim()
@@ -39,7 +33,6 @@ export const searchBody = z.object({
   limit: z.number().int().min(1).max(25).optional(),
 });
 
-/** First error message from a failed parse, for showing to a user. */
 export function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Invalid input";
 }

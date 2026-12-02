@@ -5,18 +5,12 @@ import { weekLabel } from "@/lib/format";
 
 type Week = { week: string; count: number };
 
-// Plain-SVG bar chart of events per week. One series, so no legend: the card
-// title names it. Hovering (or focusing) a bar shows a tooltip; a table view is
-// available for screen readers and anyone who prefers numbers.
-
-const H = 200; // chart height in px
+const H = 200;
 const PAD = { top: 12, right: 8, bottom: 24, left: 32 };
 const FONT = 11;
 
-/** Width of an element in px, kept up to date as the layout changes. */
 function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number | null] {
   const ref = useRef<T>(null);
-  // null until measured, so the chart never forces its container wider than the screen.
   const [width, setWidth] = useState<number | null>(null);
   useEffect(() => {
     const el = ref.current;
@@ -29,7 +23,6 @@ function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number |
 }
 const RADIUS = 4;
 
-/** Rounds the max up to a tidy axis value (e.g. 93 -> 100, 7 -> 8). */
 function niceMax(max: number): number {
   if (max <= 4) return 4;
   const magnitude = 10 ** Math.floor(Math.log10(max));
@@ -37,7 +30,6 @@ function niceMax(max: number): number {
   return step * 4;
 }
 
-/** A bar with rounded top corners and a flat bottom on the baseline. */
 function barPath(x: number, y: number, w: number, h: number): string {
   const r = Math.min(RADIUS, w / 2, h);
   return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
@@ -45,7 +37,6 @@ function barPath(x: number, y: number, w: number, h: number): string {
 
 export function WeeklyChart({ weeks }: { weeks: Week[] }) {
   const [active, setActive] = useState<number | null>(null);
-  // Drawn at the container's real pixel width so text stays readable on phones.
   const [containerRef, measured] = useWidth<HTMLDivElement>();
   const W = measured ?? 0;
 
@@ -58,7 +49,6 @@ export function WeeklyChart({ weeks }: { weeks: Week[] }) {
   const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
   const total = weeks.reduce((sum, w) => sum + w.count, 0);
   const activeWeek = active === null ? null : weeks[active];
-  // Label every week if there is room, otherwise every 2nd or 3rd (always the latest).
   const labelEvery = slot >= 56 ? 1 : slot >= 30 ? 2 : 3;
 
   return (
@@ -73,7 +63,6 @@ export function WeeklyChart({ weeks }: { weeks: Week[] }) {
         aria-label={`Events per week for the last ${weeks.length} weeks, ${total} in total.`}
         onMouseLeave={() => setActive(null)}
       >
-        {/* Gridlines and y-axis labels (recessive) */}
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--chart-axis)" : "var(--chart-grid)"} strokeWidth={1} />
@@ -97,7 +86,6 @@ export function WeeklyChart({ weeks }: { weeks: Week[] }) {
                   {weekLabel(w.week)}
                 </text>
               )}
-              {/* Invisible hit area, the full column height and width. */}
               <rect
                 x={PAD.left + slot * i}
                 y={PAD.top}

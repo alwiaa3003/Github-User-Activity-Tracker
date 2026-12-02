@@ -1,22 +1,9 @@
-# Full local stack: Postgres + pgvector, a one-shot migration job, and the app.
-#
-#   docker compose up --build          # build and start everything -> http://localhost:3000
-#   docker compose up -d db            # only the database (for `npm run dev`)
-#   docker compose down                # stop (data is kept in the named volume)
-#   docker compose down -v             # stop and delete all data
-#
-# Secrets (AUTH_*, GEMINI_API_KEY, ...) are read from your .env file. The
-# database settings below override DATABASE_URL so the app uses the local
-# container instead of Neon.
-
 x-database: &database
   DATABASE_URL: postgresql://${POSTGRES_USER:-tracker}:${POSTGRES_PASSWORD:-tracker}@db:5432/${POSTGRES_DB:-tracker}
-  # The container network is private and this Postgres has no TLS certificate.
   DATABASE_SSL: disable
 
 services:
   db:
-    # Official Postgres image with the pgvector extension pre-installed.
     image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
@@ -27,7 +14,6 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # Runs once on first start: enables the `vector` extension.
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]

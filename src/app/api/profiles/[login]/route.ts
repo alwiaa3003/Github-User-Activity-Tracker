@@ -1,5 +1,3 @@
-// GET    /api/profiles/:login -> dashboard data (profile, events, stats)
-// DELETE /api/profiles/:login -> stop tracking (deletes its stored events)
 import { profileParams } from "@/lib/validation";
 import { db } from "@/server/db";
 import { enforceRateLimit, HttpError, parseParams, route } from "@/server/http";

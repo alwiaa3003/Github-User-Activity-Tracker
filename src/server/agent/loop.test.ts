@@ -3,7 +3,6 @@ import type { ModelStep, ToolCall } from "../ai";
 import { MAX_STEPS, runAgent, type AgentDeps, type AgentEvent } from "./loop";
 import type { SourceRegistry } from "./sources";
 
-// A scripted fake model: each call returns the next step.
 function scripted(steps: { text?: string; calls?: ToolCall[] }[]): AgentDeps["step"] {
   let i = 0;
   return vi.fn(async ({ onText }) => {
@@ -43,7 +42,6 @@ describe("runAgent", () => {
       { type: "tool", name: "search_activity", status: "done" },
     ]);
 
-    // The second model call saw the tool result as a functionResponse.
     const secondHistory = (step as ReturnType<typeof vi.fn>).mock.calls[1]![0].history;
     const last = secondHistory.at(-1);
     expect(last.role).toBe("user");

@@ -2,10 +2,6 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// Content Security Policy: only load scripts, styles and data from this app,
-// plus GitHub avatars. 'unsafe-inline' is needed for Next.js's inline bootstrap
-// scripts (a nonce-based CSP would make every page dynamic); 'unsafe-eval' only
-// in dev for hot reloading. `form-action` allows the redirect to GitHub sign-in.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -25,12 +21,10 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
-  // Browsers ignore HSTS on http://localhost; it matters in production.
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
 ];
 
 const nextConfig: NextConfig = {
-  // Self-contained server bundle, used by the Docker image.
   output: "standalone",
   poweredByHeader: false,
   reactCompiler: true,

@@ -5,7 +5,6 @@ import { buildKeywordSearchQuery, buildSimilaritySearchQuery, escapeLike, keywor
 const vec = (fill = 0.5) => new Array(768).fill(fill);
 const USER = "11111111-1111-4111-8111-111111111111";
 
-/** Highest $n placeholder used in SQL text. */
 const maxPlaceholder = (sql: string) => Math.max(...[...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1])));
 
 describe("toVectorLiteral", () => {
@@ -29,7 +28,7 @@ describe("buildSimilaritySearchQuery", () => {
     expect(q.text).toContain("e.embedding IS NOT NULL");
     expect(q.values[1]).toBe(USER);
     expect(q.values).toHaveLength(maxPlaceholder(q.text));
-    expect(q.values.at(-1)).toBe(8); // default limit
+    expect(q.values.at(-1)).toBe(8);
   });
 
   it("adds profile and date filters as parameters", () => {
