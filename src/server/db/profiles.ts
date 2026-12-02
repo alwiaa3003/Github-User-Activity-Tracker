@@ -14,14 +14,15 @@ export type ProfileInput = {
   bio: string | null;
   publicRepos: number | null;
   followers: number | null;
+  languages: Record<string, number>;
 };
 
 /** Inserts or refreshes a tracked profile and stamps last_fetched_at = now(). */
 export async function upsertProfile(userId: string, p: ProfileInput): Promise<GithubProfileRow> {
   const rows = await query<GithubProfileRow>(
     `INSERT INTO github_profiles
-       (user_id, github_id, login, name, avatar_url, html_url, bio, public_repos, followers, last_fetched_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
+       (user_id, github_id, login, name, avatar_url, html_url, bio, public_repos, followers, languages, last_fetched_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, now())
      ON CONFLICT (user_id, github_id) DO UPDATE
        SET login = EXCLUDED.login,
            name = EXCLUDED.name,
@@ -30,6 +31,7 @@ export async function upsertProfile(userId: string, p: ProfileInput): Promise<Gi
            bio = EXCLUDED.bio,
            public_repos = EXCLUDED.public_repos,
            followers = EXCLUDED.followers,
+           languages = EXCLUDED.languages,
            last_fetched_at = now()
      RETURNING *`,
     [
@@ -42,6 +44,7 @@ export async function upsertProfile(userId: string, p: ProfileInput): Promise<Gi
       p.bio,
       p.publicRepos,
       p.followers,
+      JSON.stringify(p.languages),
     ],
   );
   return rows[0]!;

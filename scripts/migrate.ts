@@ -12,34 +12,25 @@
  * it takes a transaction-scoped advisory lock instead of a session lock, so
  * two concurrent deploys cannot apply the same migration twice.
  */
-import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { loadEnvConfig } from "@next/env";
 import { Client } from "pg";
 import { getDbConfig } from "../src/server/db/config";
+import { migrationChecksum, orderMigrationFiles } from "./migrations";
 
 // Arbitrary constant that identifies "the migration lock" for pg_advisory_xact_lock.
 const MIGRATION_LOCK_KEY = 727_001;
 const MIGRATIONS_DIR = path.join(process.cwd(), "migrations");
-const FILE_PATTERN = /^\d{3}_[a-z0-9_]+\.sql$/;
 
 type Migration = { name: string; sql: string; checksum: string };
 
 async function loadMigrations(): Promise<Migration[]> {
-  const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
-
-  const bad = files.filter((f) => !FILE_PATTERN.test(f));
-  if (bad.length > 0) {
-    throw new Error(`Migration files must look like 001_name.sql. Rename: ${bad.join(", ")}`);
-  }
-
+  const files = orderMigrationFiles(await readdir(MIGRATIONS_DIR));
   return Promise.all(
     files.map(async (name) => {
       const sql = await readFile(path.join(MIGRATIONS_DIR, name), "utf8");
-      // Normalize line endings so the checksum is the same on Windows and Linux.
-      const checksum = createHash("sha256").update(sql.replace(/\r\n/g, "\n")).digest("hex");
-      return { name, sql, checksum };
+      return { name, sql, checksum: migrationChecksum(sql) };
     }),
   );
 }

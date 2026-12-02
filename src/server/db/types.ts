@@ -5,6 +5,7 @@
 // - bigint      -> string  (pg returns int8 as a string to avoid precision loss)
 // - timestamptz -> Date
 // - jsonb       -> parsed JSON
+// - date        -> Date (midnight UTC)
 // - vector      -> string like "[0.1,0.2,...]" (we never SELECT it into app code)
 
 export type Plan = "free" | "pro";
@@ -32,6 +33,8 @@ export type GithubProfileRow = {
   bio: string | null;
   public_repos: number | null;
   followers: number | null;
+  /** Language name -> number of repos using it. */
+  languages: Record<string, number>;
   last_fetched_at: Date | null;
   created_at: Date;
   updated_at: Date;
@@ -81,6 +84,15 @@ export type Citation = {
   eventId: string;
   url: string | null;
   title: string;
+};
+
+export type UsageMetric = "chat_message";
+
+export type UsageCounterRow = {
+  user_id: string;
+  metric: UsageMetric;
+  day: Date;
+  count: number;
 };
 
 export type MessageRow = {

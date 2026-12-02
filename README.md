@@ -12,8 +12,10 @@ A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see th
 | Backend | Next.js Route Handlers (`src/app/api/...`) |
 | Database | Neon PostgreSQL + pgvector, raw SQL via `pg` (node-postgres), no ORM. Numbered `.sql` migrations in `/migrations` |
 | Auth | Auth.js with GitHub OAuth |
-| LLM | Anthropic Claude via `@anthropic-ai/sdk` (model from `ANTHROPIC_MODEL`) |
-| Embeddings | Voyage AI `voyage-3.5` (1024 dimensions) |
+| AI | Google Gemini via `@google/genai`, one key for chat, function calling and embeddings, all behind `src/server/ai.ts` |
+| Embeddings | Gemini `gemini-embedding-2`, 768 dimensions, pgvector HNSW cosine index |
+| Validation / security | zod, per-user rate limiting, secure headers, encrypted httpOnly session cookies |
+| Tests | Vitest (external services mocked) |
 | GitHub data | GitHub REST API `/users/{username}/events` |
 | MCP | Standalone server in `/mcp` using `@modelcontextprotocol/sdk` |
 | Ops | Docker, docker-compose, GitHub Actions |
@@ -47,6 +49,7 @@ Smoke test: `curl http://localhost:3000/api/health` returns `{"status":"ok",...}
 | `npm run build` / `npm start` | Production build and serve |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript type check (`tsc --noEmit`) |
+| `npm test` | Unit tests (Vitest) |
 | `npm run migrate` | Apply pending SQL migrations |
 | `npm run migrate:status` | List applied and pending migrations |
 | `npm run db:up` / `npm run db:down` | Optional: start or stop a local Postgres container instead of Neon |
@@ -66,8 +69,9 @@ There's no ORM. The app talks to Postgres with plain SQL through [`pg`](https://
 | Table | Purpose |
 | --- | --- |
 | `users` | People who sign in (GitHub id, login, plan `free`/`pro`) |
-| `github_profiles` | GitHub accounts a user tracks (unique per user, case-insensitive login) |
-| `activity_events` | Normalized events (type, repo, title, body, url, time, `details` jsonb) plus `embedding vector(1024)` with an HNSW cosine index |
+| `github_profiles` | GitHub accounts a user tracks (unique per user, case-insensitive login), with a `languages` jsonb breakdown |
+| `activity_events` | Normalized events (type, repo, title, body, url, time, `details` jsonb) plus `embedding vector(768)` with an HNSW cosine index |
+| `usage_counters` | Per-user, per-UTC-day counters for plan limits (e.g. chat messages) |
 | `conversations` | Chat threads per user |
 | `messages` | Chat messages with a `citations` jsonb array |
 | `schema_migrations` | Bookkeeping for the migrate script |
@@ -82,11 +86,11 @@ All variables are listed with comments in [`.env.example`](.env.example). None o
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Optional local Docker DB credentials | Choose your own |
 | `AUTH_SECRET` | Signs and encrypts session cookies | `npx auth secret` |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth sign-in | <https://github.com/settings/developers> |
-| `ANTHROPIC_API_KEY` | Claude summaries and chat | <https://console.anthropic.com/settings/keys> |
-| `ANTHROPIC_MODEL` | Claude model id (default `claude-sonnet-5-5`) | — |
-| `VOYAGE_API_KEY` | Embeddings | <https://dashboard.voyageai.com/> |
-| `VOYAGE_MODEL` | Embedding model (default `voyage-3.5`) | — |
-| `GITHUB_TOKEN` | MCP server's own GitHub access | <https://github.com/settings/tokens> |
+| `GEMINI_API_KEY` | Summaries, chat agent and embeddings | <https://aistudio.google.com/apikey> (free) |
+| `GEMINI_MODEL` | Text model (default `gemini-3.5-flash-lite`) | — |
+| `GEMINI_EMBEDDING_MODEL` | Embedding model (default `gemini-embedding-2`) | — |
+| `MCP_USER_LOGIN` | Which app user the MCP server acts as | Your GitHub username |
+| `GITHUB_TOKEN` | Optional: MCP server's own GitHub access | <https://github.com/settings/tokens> |
 
 ## Project structure
 
@@ -109,7 +113,7 @@ docker-compose.yml
 | # | Phase | Status | Main code |
 | --- | --- | --- | --- |
 | 1 | Foundation | ✅ Done | `src/app`, `docker-compose.yml`, `.env.example`, `src/app/api/health/route.ts` |
-| 2 | Database schema and migrations | ✅ Done | `migrations/001_init.sql`, `scripts/migrate.ts`, `src/server/db/` |
+| 2 | Database schema and migrations | ✅ Done | `migrations/`, `scripts/migrate.ts`, `src/server/db/` |
 | 3 | Auth and security | ⏳ | — |
 | 4 | GitHub integration | ⏳ | — |
 | 5 | Dashboard UI | ⏳ | — |
