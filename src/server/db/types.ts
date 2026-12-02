@@ -40,17 +40,10 @@ export type GithubProfileRow = {
   updated_at: Date;
 };
 
-export type ActivityType =
-  | "push"
-  | "pull_request"
-  | "pull_request_review"
-  | "issue"
-  | "comment"
-  | "create"
-  | "release"
-  | "fork"
-  | "star"
-  | "other";
+import type { ActivityTypeName } from "@/lib/api-types";
+
+/** Values of activity_events.type (defined once, shared with the UI). */
+export type ActivityType = ActivityTypeName;
 
 /** activity_events without the embedding column, which is never read into app code. */
 export type ActivityEventRow = {

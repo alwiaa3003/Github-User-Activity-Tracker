@@ -60,6 +60,21 @@ export async function insertEvents(
   return rows.length;
 }
 
+/** Which of these GitHub event ids are already stored for the profile. */
+export async function existingGithubEventIds(
+  userId: string,
+  profileId: string,
+  githubEventIds: string[],
+): Promise<Set<string>> {
+  if (githubEventIds.length === 0) return new Set();
+  const rows = await query<{ github_event_id: string }>(
+    `SELECT github_event_id FROM activity_events
+     WHERE user_id = $1 AND profile_id = $2 AND github_event_id = ANY($3::text[])`,
+    [userId, profileId, githubEventIds],
+  );
+  return new Set(rows.map((r) => r.github_event_id));
+}
+
 /** Newest-first events for one profile. */
 export async function listEventsForProfile(
   userId: string,
@@ -73,6 +88,61 @@ export async function listEventsForProfile(
      LIMIT $3`,
     [userId, profileId, limit],
   );
+}
+
+/** Repositories with the most events for one profile. */
+export async function topRepos(
+  userId: string,
+  profileId: string,
+  limit = 5,
+): Promise<{ repo_name: string; count: number }[]> {
+  return query<{ repo_name: string; count: number }>(
+    `SELECT repo_name, count(*)::int AS count
+     FROM activity_events
+     WHERE user_id = $1 AND profile_id = $2
+     GROUP BY repo_name
+     ORDER BY count DESC, max(occurred_at) DESC
+     LIMIT $3`,
+    [userId, profileId, limit],
+  );
+}
+
+/**
+ * Event counts per week (weeks start on Monday, UTC) for the last `weeks`
+ * weeks, including weeks with zero events, oldest first.
+ */
+export async function weeklyCounts(
+  userId: string,
+  profileId: string,
+  weeks = 12,
+): Promise<{ week: string; count: number }[]> {
+  return query<{ week: string; count: number }>(
+    `SELECT to_char(w.week, 'YYYY-MM-DD') AS week, count(e.id)::int AS count
+     FROM generate_series(
+            date_trunc('week', now() AT TIME ZONE 'utc') - ($3::int - 1) * interval '1 week',
+            date_trunc('week', now() AT TIME ZONE 'utc'),
+            interval '1 week'
+          ) AS w(week)
+     LEFT JOIN activity_events e
+       ON e.user_id = $1 AND e.profile_id = $2
+      AND date_trunc('week', e.occurred_at AT TIME ZONE 'utc') = w.week
+     GROUP BY w.week
+     ORDER BY w.week`,
+    [userId, profileId, weeks],
+  );
+}
+
+/** Number of events per type for one profile. */
+export async function countsByType(
+  userId: string,
+  profileId: string,
+): Promise<Record<string, number>> {
+  const rows = await query<{ type: string; count: number }>(
+    `SELECT type, count(*)::int AS count FROM activity_events
+     WHERE user_id = $1 AND profile_id = $2 GROUP BY type`,
+    [userId, profileId],
+  );
+  return Object.fromEntries(rows.map((r) => [r.type, r.count]));
 }
 
 export async function getEventsByIds(userId: string, ids: string[]): Promise<ActivityEventRow[]> {

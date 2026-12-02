@@ -26,3 +26,16 @@ One line per decision: what was chosen, and why.
 - Cache Components and Partial Prefetching (create-next-app defaults) were turned off: every page here depends on the signed-in user, and the classic dynamic rendering model is simpler to read and learn.
 - `next typegen` runs before `tsc` in `npm run typecheck`, so typed route helpers like `PageProps<"/signin">` are always up to date.
 - The sign-in page only redirects to same-site paths (`/…`, not `//…`) to prevent open redirects.
+
+## Phase 4 — GitHub integration
+
+- Events come from `GET /users/{username}/events` (as specified), up to GitHub's maximum of 300 events / 3 pages; paging stops early on a short page.
+- The signed-in user's OAuth token is used for GitHub calls (5,000 req/h). If GitHub rejects it (revoked), the client retries once anonymously instead of failing.
+- All GitHub failures become one `GitHubError` with a `kind` (`not_found`, `rate_limited`, `network`, `upstream`), mapped to 404 / 429 + `Retry-After` / 502 with friendly messages. Requests time out after 10 s.
+- Both primary (`x-ratelimit-remaining: 0`) and secondary (`Retry-After`, 429) rate limits are detected; a 403 that is not a rate limit is treated as an upstream error.
+- GitHub's push events no longer include commit messages (confirmed against live data), so for newly seen pushes the app calls the compare API for their commits: up to 15 per refresh with a token and 3 without, best effort. This makes citations point at real commits and gives the AI real content.
+- Responses are validated with zod; malformed events are skipped instead of failing the whole fetch.
+- The normalizer is a pure function with a single output shape for all event types; unknown event types are kept as `other` with a readable title rather than dropped.
+- User-written text is stored verbatim (minus NUL bytes, which Postgres rejects) and truncated (titles 300, bodies 2,000 chars). It is treated as untrusted data later, never sanitized into "safe" instructions.
+- Languages come from one call to the user's 100 most recently pushed owned repos (forks excluded), counted per repo. The events API has no language data.
+- Re-fetching a profile is idempotent (unique `(profile_id, github_event_id)` plus `ON CONFLICT DO NOTHING`), and usernames are looked up case-insensitively.
