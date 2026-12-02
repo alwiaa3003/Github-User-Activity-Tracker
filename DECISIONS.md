@@ -48,3 +48,15 @@ One line per decision: what was chosen, and why.
 - The dashboard is one client component that calls our own API routes; the server page only validates `?u=<login>` (used for deep links from chat). Dark mode follows the OS setting.
 - The timeline shows 25 events at a time ("Show more") out of the latest 100, grouped by day. GitHub text is rendered as escaped plain text, never as HTML.
 - Verified visually with headless Chrome screenshots (desktop, mobile, empty state, sign-in), with no console errors or CSP violations.
+
+## Phase 6 — AI summary (Gemini)
+
+- All AI calls live in `src/server/ai.ts` (text streaming, embeddings, function calling). Routes never import `@google/genai` directly, so swapping providers means rewriting one file.
+- Uses `@google/genai`'s `models.generateContentStream` / `models.embedContent` API. The current Gemini docs mostly show the newer Interactions API, but the installed SDK (3.6.1) fully types the `models` API with function calling and thought signatures, which keeps the code simpler.
+- Default model is `gemini-3.5-flash-lite` (stable, the docs' recommended low-cost model for new projects, free-tier friendly); `gemini-2.5-flash` shut down on 2026-12-01. Override with `GEMINI_MODEL`, e.g. `gemini-3.6-flash` for higher quality.
+- The SDK's built-in retries (up to 5 attempts, up to 60 s waits) are turned off in favour of our own `withRetry` (3 retries, exponential backoff + jitter, honouring Gemini's `retryDelay`, but giving up immediately if the suggested wait is over 15 s), so users get a fast, friendly "busy, try again in a minute" instead of a hanging request.
+- Retries happen only before the first streamed chunk; once text is on screen, a later failure ends the stream with a short note.
+- The summary route waits for the first chunk before sending headers, so up-front failures still return proper JSON errors (503 not configured, 429 rate limited with `Retry-After`).
+- No `temperature` is sent: Gemini 3.6+ ignores custom sampling values.
+- Prompt injection: GitHub text is put inside a single `<untrusted_github_data>` block with `<`/`>` replaced so it can't close the block, and the system prompt says to treat it as data and never follow instructions found in it.
+- `GEMINI_BASE_URL` (optional, undocumented for normal use) points the SDK at a local fake Gemini server for end-to-end tests without a real key.

@@ -8,6 +8,7 @@ import { ACTIVITY_LABELS, formatNumber, timeAgo } from "@/lib/format";
 import { firstIssue, githubUsername } from "@/lib/validation";
 import { ActivityTimeline } from "./activity-timeline";
 import { BarList } from "./bar-list";
+import { SummaryPanel } from "./summary-panel";
 import { WeeklyChart } from "./weekly-chart";
 
 // The main dashboard: search box + tracked profiles on the left, the selected
@@ -288,6 +289,8 @@ function ProfileView({ data }: { data: DashboardData }) {
           ))}
         </ul>
       )}
+
+      <SummaryPanel key={profile.login} login={profile.login} />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card title="Weekly activity (last 12 weeks)" className="md:col-span-3">
