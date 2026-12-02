@@ -155,7 +155,7 @@ Windows (npm is a `.cmd` file, so start it through `cmd`):
   "mcpServers": {
     "github-activity": {
       "command": "cmd",
-      "args": ["/c", "npm", "--prefix", "C:\path\to\github-user-activity-tracker", "run", "-s", "mcp"],
+      "args": ["/c", "npm", "--prefix", "C:\\path\\to\\github-user-activity-tracker", "run", "-s", "mcp"],
       "env": { "MCP_USER_LOGIN": "your-github-username" }
     }
   }
