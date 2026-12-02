@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { setUrlQuietly } from "@/lib/url";
 import { apiFetch, errorMessage, streamNdjson } from "@/lib/api-client";
 import type { ChatMessage, ChatStreamEvent, ConversationSummary } from "@/lib/api-types";
 import { CHAT_MESSAGE_MAX_CHARS } from "@/lib/validation";
@@ -26,7 +26,6 @@ const SUGGESTIONS = [
 type ToolStatus = { name: string; status: "start" | "done" | "error" };
 
 export function ChatApp({ initialConversationId }: { initialConversationId: string | null }) {
-  const router = useRouter();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(initialConversationId);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -67,7 +66,7 @@ export function ChatApp({ initialConversationId }: { initialConversationId: stri
     setError(null);
     setTools([]);
     setConversationId(id);
-    router.replace(id ? `/chat?c=${id}` : "/chat", { scroll: false });
+    setUrlQuietly(id ? `/chat?c=${id}` : "/chat");
     if (!id) {
       setMessages([]);
       return;
@@ -116,7 +115,7 @@ export function ChatApp({ initialConversationId }: { initialConversationId: stri
           case "conversation":
             if (event.id !== conversationId) {
               setConversationId(event.id);
-              router.replace(`/chat?c=${event.id}`, { scroll: false });
+              setUrlQuietly(`/chat?c=${event.id}`);
             }
             break;
           case "tool":

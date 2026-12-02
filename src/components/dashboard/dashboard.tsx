@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { setUrlQuietly } from "@/lib/url";
 import { apiFetch, errorMessage } from "@/lib/api-client";
 import type { DashboardData, ProfileSummary, RefreshProfileResponse } from "@/lib/api-types";
 import { ACTIVITY_LABELS, formatNumber, timeAgo } from "@/lib/format";
@@ -16,7 +16,6 @@ import { WeeklyChart } from "./weekly-chart";
 // profile's activity on the right. Data comes from our own API routes.
 
 export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
-  const router = useRouter();
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
   const [selected, setSelected] = useState<string | null>(initialLogin);
   const [data, setData] = useState<DashboardData | null>(null);
@@ -47,10 +46,10 @@ export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
   const select = useCallback(
     (login: string) => {
       setSelected(login);
-      router.replace(`/?u=${encodeURIComponent(login)}`, { scroll: false });
+      setUrlQuietly(`/?u=${encodeURIComponent(login)}`);
       void loadDashboard(login);
     },
-    [router, loadDashboard],
+    [loadDashboard],
   );
 
   // First load: the tracked list, then the profile from the URL or the most recent one.
@@ -111,7 +110,7 @@ export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
         setData(null);
         setSelected(null);
         if (list[0]) select(list[0].login);
-        else router.replace("/", { scroll: false });
+        else setUrlQuietly("/");
       }
     } catch (err) {
       setError(errorMessage(err));
