@@ -1,0 +1,15 @@
+# Keep the build context small and secret-free.
+node_modules
+.next
+out
+coverage
+.git
+.github
+.vercel
+*.tsbuildinfo
+npm-debug.log*
+
+# Never send secrets into the image.
+.env
+.env.*
+!.env.example

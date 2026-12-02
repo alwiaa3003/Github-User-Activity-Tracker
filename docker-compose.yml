@@ -1,11 +1,18 @@
-# Local development services.
-# The default database is Neon (see .env.example). This Postgres + pgvector
-# service is an optional offline alternative; point DATABASE_URL at localhost
-# to use it. The app service is added in Phase 11.
+# Full local stack: Postgres + pgvector, a one-shot migration job, and the app.
 #
-#   docker compose up -d db      # start the database
-#   docker compose down          # stop it (data is kept in the named volume)
-#   docker compose down -v       # stop it and delete all data
+#   docker compose up --build          # build and start everything -> http://localhost:3000
+#   docker compose up -d db            # only the database (for `npm run dev`)
+#   docker compose down                # stop (data is kept in the named volume)
+#   docker compose down -v             # stop and delete all data
+#
+# Secrets (AUTH_*, GEMINI_API_KEY, ...) are read from your .env file. The
+# database settings below override DATABASE_URL so the app uses the local
+# container instead of Neon.
+
+x-database: &database
+  DATABASE_URL: postgresql://${POSTGRES_USER:-tracker}:${POSTGRES_PASSWORD:-tracker}@db:5432/${POSTGRES_DB:-tracker}
+  # The container network is private and this Postgres has no TLS certificate.
+  DATABASE_SSL: disable
 
 services:
   db:
@@ -27,6 +34,34 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  migrate:
+    build:
+      context: .
+      target: migrator
+    environment:
+      <<: *database
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *database
+      AUTH_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
 volumes:
   pgdata:

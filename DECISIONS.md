@@ -103,3 +103,14 @@ One line per decision: what was chosen, and why.
 - Billing is a clearly marked stub (`src/server/billing.ts`, `POST /api/billing/checkout` → 501) with step-by-step notes for adding a real provider later. Nothing is ever charged.
 - For trying the limits, `POST /api/billing/dev-plan` switches your own plan, but only outside production builds (it returns 404 in production; verified).
 - Usage is shown by a small meter (dashboard and chat sidebars) that refreshes after actions that use quota, and on the `/billing` page.
+
+## Phase 11 — Docker, CI and deploy
+
+- Multi-stage Dockerfile on `node:22-alpine`: `deps` (npm ci) → `builder` (next build) → `runner` (standalone output only, non-root user, `HEALTHCHECK` on `/api/health`), plus a separate `migrator` target that runs `npm run migrate` once. No secrets are baked into any image; `.dockerignore` excludes every `.env*` except `.env.example`.
+- docker-compose runs `db` (pgvector/pgvector:pg17) → `migrate` (waits for a healthy db) → `app` (waits for migrations to complete). Secrets come from an optional `.env`; the database URL is overridden to the container.
+- Added `DATABASE_SSL=disable` (explicit opt-out) for private networks without TLS, used by compose. Remote databases still default to verified TLS (unit-tested).
+- CI (GitHub Actions) has three jobs that need no secrets: lint/typecheck/test/build; migrations applied twice to a pgvector service container (second run must be a no-op); and both Docker targets built.
+- Docker isn't installed on the development machine, so the Dockerfile was validated by simulating each stage exactly: build context per `.dockerignore` (no `.env`), `npm ci` from the lockfile, `next build` with no secrets, assembling the runner from the same paths the `COPY` lines use and running it (health check command, auth redirects, static assets and security headers all verified), and running the migrator's file layout against a fresh database. Compose and CI YAML were parsed and checked. The real `docker build` will first run in CI.
+- Deploy target: Vercel Hobby + Neon (both free). Migrations are run explicitly (`npm run migrate` against the production URL) rather than inside the Vercel build, so a failed migration can never be half-applied by a build retry.
+- `npm start` keeps using `next start` (works, with a harmless warning about standalone output) because it loads `.env`; production uses the standalone server via Docker or Vercel.
+- `engines.node` is `>=22`, matching Docker, CI and the test tooling.

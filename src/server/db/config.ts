@@ -8,21 +8,24 @@ import type { PoolConfig } from "pg";
 // - Remote databases (Neon) always use TLS with certificate verification.
 //   Any `sslmode` in the URL is stripped and replaced by an explicit `ssl`
 //   option, because pg treats `sslmode=require` inconsistently across versions.
-// - localhost / 127.0.0.1 connections (local Docker, tests) use no TLS.
-export function getDbConfig(overrides: PoolConfig = {}): PoolConfig {
-  const raw = process.env.DATABASE_URL;
+// - localhost / 127.0.0.1 connections (local dev, tests) use no TLS.
+// - DATABASE_SSL=disable turns TLS off explicitly, for private networks such as
+//   docker-compose (where the database host is "db") or a CI service container.
+export function getDbConfig(overrides: PoolConfig = {}, env: NodeJS.ProcessEnv = process.env): PoolConfig {
+  const raw = env.DATABASE_URL;
   if (!raw) {
     throw new Error("DATABASE_URL is not set. Copy .env.example to .env and fill it in.");
   }
 
   const url = new URL(raw);
   const isLocal = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname);
+  const sslDisabled = env.DATABASE_SSL === "disable";
 
   url.searchParams.delete("sslmode");
 
   return {
     connectionString: url.toString(),
-    ssl: isLocal ? false : { rejectUnauthorized: true },
+    ssl: isLocal || sslDisabled ? false : { rejectUnauthorized: true },
     ...overrides,
   };
 }
