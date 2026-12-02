@@ -1,4 +1,4 @@
-// Small display formatters used by the UI. Dates are shown in the viewer's locale.
+// Dates are shown in the viewer's locale.
 
 const numberFormat = new Intl.NumberFormat("en-US");
 

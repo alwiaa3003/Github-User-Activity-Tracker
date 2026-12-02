@@ -1,4 +1,3 @@
-// GET /api/conversations -> the signed-in user's chats, newest first.
 import type { ConversationSummary } from "@/lib/api-types";
 import { db } from "@/server/db";
 import { enforceRateLimit, route } from "@/server/http";

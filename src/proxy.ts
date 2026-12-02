@@ -4,7 +4,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readSessionToken } from "@/server/auth-token";
 
-// Paths anyone may visit without signing in.
 const PUBLIC_PREFIXES = ["/signin", "/api/auth", "/api/health"];
 
 function isPublic(pathname: string): boolean {

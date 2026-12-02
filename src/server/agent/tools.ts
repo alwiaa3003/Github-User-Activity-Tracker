@@ -1,5 +1,5 @@
 import "server-only";
-// The chat agent's tools. The same definitions are exposed over MCP (Phase 9).
+// The chat agent's tools. The same definitions are exposed over MCP.
 //
 // Each tool has:
 //   - `parameters`: a JSON Schema the model sees (written by hand to stay readable),
@@ -67,7 +67,6 @@ const notTracked = (login: string) => ({
   error: `"${login}" is not tracked yet. Call fetch_github_activity with this username first.`,
 });
 
-// ---------------------------------------------------------------- search_activity
 
 const searchInput = z.object({
   query: z.string().trim().min(2).max(300),
@@ -109,7 +108,6 @@ const searchTool: AgentTool = {
   },
 };
 
-// ---------------------------------------------------------------- fetch_github_activity
 
 const fetchInput = z.object({ username: githubUsername });
 
@@ -145,7 +143,6 @@ const fetchTool: AgentTool = {
   },
 };
 
-// ---------------------------------------------------------------- compare_users
 
 const compareInput = z.object({
   usernames: z.array(githubUsername).min(2).max(4),

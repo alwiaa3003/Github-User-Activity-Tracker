@@ -90,7 +90,6 @@ export async function listEventsForProfile(
   );
 }
 
-/** Repositories with the most events for one profile. */
 export async function topRepos(
   userId: string,
   profileId: string,
@@ -132,7 +131,6 @@ export async function weeklyCounts(
   );
 }
 
-/** Number of events per type for one profile. */
 export async function countsByType(
   userId: string,
   profileId: string,

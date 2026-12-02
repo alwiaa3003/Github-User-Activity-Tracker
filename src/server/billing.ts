@@ -1,7 +1,5 @@
 import "server-only";
-// ============================================================================
 // BILLING STUB: nothing here charges anyone or talks to a payment provider.
-// ============================================================================
 //
 // To add real billing later (e.g. Stripe):
 //   1. createCheckoutSession(): create a hosted checkout session for the Pro

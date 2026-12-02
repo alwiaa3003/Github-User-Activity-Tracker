@@ -72,6 +72,5 @@ export async function runAgent(
       emit({ type: "text", delta: "\n\n" });
     }
   }
-  /* c8 ignore next */
   throw new Error("unreachable");
 }

@@ -5,7 +5,7 @@
 //
 // Limitation (documented in DECISIONS.md): counts live in this server process's
 // memory, so on serverless hosts with several instances each instance counts
-// separately. Plan limits (Phase 10) are stored in Postgres and are exact.
+// separately. Plan limits are stored in Postgres and are exact.
 
 export type RateLimitResult = {
   allowed: boolean;

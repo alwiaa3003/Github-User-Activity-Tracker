@@ -1,5 +1,3 @@
-// GET    /api/conversations/:id -> its messages (oldest first)
-// DELETE /api/conversations/:id -> delete it and its messages
 import type { ChatMessage } from "@/lib/api-types";
 import { uuidParam } from "@/lib/validation";
 import { db } from "@/server/db";

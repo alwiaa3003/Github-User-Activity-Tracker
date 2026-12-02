@@ -22,13 +22,11 @@ export function limitsFor(plan: PlanId): PlanLimits {
 
 export type LimitCheck = { allowed: boolean; used: number; limit: number };
 
-/** Can the user start tracking one more profile? */
 export function checkProfileLimit(plan: PlanId, trackedCount: number): LimitCheck {
   const limit = limitsFor(plan).profiles;
   return { allowed: trackedCount < limit, used: trackedCount, limit };
 }
 
-/** Can the user send another chat message today? */
 export function checkChatLimit(plan: PlanId, sentToday: number): LimitCheck {
   const limit = limitsFor(plan).chatMessagesPerDay;
   return { allowed: sentToday < limit, used: sentToday, limit };

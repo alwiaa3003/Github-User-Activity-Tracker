@@ -26,7 +26,6 @@ export function isAiConfigured(): boolean {
   return aiConfig().apiKey.length > 0;
 }
 
-// ---------------------------------------------------------------- errors
 
 export type AiErrorKind = "not_configured" | "rate_limited" | "unavailable" | "bad_request";
 
@@ -73,7 +72,6 @@ export function toAiError(err: unknown): AiError {
   return new AiError(kind, FRIENDLY[kind]);
 }
 
-// ---------------------------------------------------------------- client
 
 let client: GoogleGenAI | null = null;
 
@@ -98,7 +96,6 @@ const retryOptions = {
     console.warn(`Gemini busy, retry ${attempt} in ${delayMs} ms`),
 };
 
-// ---------------------------------------------------------------- text generation
 
 /**
  * Streams a text answer. Retries happen only before the first chunk arrives
@@ -139,7 +136,6 @@ export async function streamText(input: {
   })();
 }
 
-// ---------------------------------------------------------------- embeddings
 
 export type EmbedKind = "document" | "query";
 
@@ -154,7 +150,6 @@ export function l2Normalize(values: number[]): number[] {
   return norm === 0 ? values : values.map((v) => v / norm);
 }
 
-/** Max texts sent in one embedding request. */
 export const EMBED_BATCH_SIZE = 50;
 
 /**
@@ -211,7 +206,6 @@ export async function embedTexts(
   return vectors;
 }
 
-// ---------------------------------------------------------------- function calling (chat agent)
 
 export type ToolDeclaration = { name: string; description: string; parameters: Record<string, unknown> };
 export type ChatTurn = Content;

@@ -144,7 +144,6 @@ export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
   );
 }
 
-// ---------------------------------------------------------------- pieces
 
 function SearchForm({ busy, onSubmit }: { busy: boolean; onSubmit: (username: string) => void }) {
   const [value, setValue] = useState("");

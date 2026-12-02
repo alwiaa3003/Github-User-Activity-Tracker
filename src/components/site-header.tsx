@@ -2,7 +2,6 @@ import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { siteConfig } from "@/lib/site";
 
-// Top bar with navigation and the signed-in user. Server component.
 export async function SiteHeader() {
   const session = await auth();
   const user = session?.user;

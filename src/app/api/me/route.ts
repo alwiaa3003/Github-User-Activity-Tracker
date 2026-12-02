@@ -1,4 +1,3 @@
-// GET /api/me — the signed-in user's public account details.
 import { enforceRateLimit, route } from "@/server/http";
 import { requireUser } from "@/server/session";
 

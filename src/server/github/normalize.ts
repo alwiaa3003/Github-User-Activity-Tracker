@@ -25,7 +25,6 @@ export const MAX_TITLE_CHARS = 300;
 export const MAX_BODY_CHARS = 2000;
 const MAX_COMMITS_KEPT = 20;
 
-// ---------- small, safe readers for unknown JSON ----------
 
 type Obj = Record<string, unknown>;
 
@@ -62,7 +61,6 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-// ---------- the normalizer ----------
 
 type Normalized = Omit<NewActivityEvent, "githubEventId" | "repoName" | "occurredAt">;
 

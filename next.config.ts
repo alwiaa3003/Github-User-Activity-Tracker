@@ -30,7 +30,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Small self-contained server bundle for the Docker image (Phase 11).
+  // Self-contained server bundle, used by the Docker image.
   output: "standalone",
   poweredByHeader: false,
   reactCompiler: true,
