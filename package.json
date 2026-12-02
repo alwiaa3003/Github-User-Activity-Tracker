@@ -13,7 +13,8 @@
     "migrate": "tsx scripts/migrate.ts",
     "migrate:status": "tsx scripts/migrate.ts --status",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "mcp": "tsx --conditions=react-server mcp/server.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

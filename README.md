@@ -2,7 +2,7 @@
 
 A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see that developer's recent activity (pushes, pull requests, issues, comments) on a dashboard. You get a short AI-written summary, and you can chat with the data in plain English ("What did she work on last week?", "Compare these two developers"). Every answer cites the real commits and PRs it came from.
 
-> **Status:** Phases 1–8 of 11 are done. Later sections of this README fill in as each phase lands.
+> **Status:** Phases 1–9 of 11 are done. Later sections of this README fill in as each phase lands.
 
 ## Tech stack
 
@@ -112,6 +112,58 @@ All routes need a signed-in session and return JSON errors shaped like `{ "error
 
 GitHub errors are translated: unknown user → `404 github_not_found`, GitHub rate limit → `429 github_rate_limited` with `Retry-After`, network or GitHub outage → `502`.
 
+## MCP server (use the tools from Claude Desktop)
+
+`mcp/server.ts` is a standalone [Model Context Protocol](https://modelcontextprotocol.io) server over **stdio**. It exposes the same three tools as the chat agent:
+
+| Tool | What it does |
+| --- | --- |
+| `search_activity` | Semantic search over stored activity (`query`, optional `username`, `since_days`, `limit`) |
+| `fetch_github_activity` | Fetch or refresh a GitHub user's activity and start tracking them (`username`) |
+| `compare_users` | Compare 2–4 tracked users over the last N days (`usernames`, optional `days`) |
+
+Results are JSON. Each event has a `ref`, and a `sources` list gives every ref's title and GitHub URL, so the client can cite real commits and PRs.
+
+**It acts as one app user.** Sign in to the web app with GitHub once, then set `MCP_USER_LOGIN` to that GitHub username. Your tracked profiles, data and plan limits are shared with the web app. The server uses `DATABASE_URL` and `GEMINI_API_KEY` from `.env`. An optional `GITHUB_TOKEN` raises its GitHub rate limit.
+
+Try it locally:
+
+```bash
+npm run mcp     # waits for an MCP client on stdin/stdout; logs go to stderr
+```
+
+**Claude Desktop:** open *Settings → Developer → Edit Config* (`claude_desktop_config.json`) and add the following, using the absolute path of this folder:
+
+macOS / Linux:
+
+```json
+{
+  "mcpServers": {
+    "github-activity": {
+      "command": "npm",
+      "args": ["--prefix", "/absolute/path/to/github-user-activity-tracker", "run", "-s", "mcp"],
+      "env": { "MCP_USER_LOGIN": "your-github-username" }
+    }
+  }
+}
+```
+
+Windows (npm is a `.cmd` file, so start it through `cmd`):
+
+```json
+{
+  "mcpServers": {
+    "github-activity": {
+      "command": "cmd",
+      "args": ["/c", "npm", "--prefix", "C:\path\to\github-user-activity-tracker", "run", "-s", "mcp"],
+      "env": { "MCP_USER_LOGIN": "your-github-username" }
+    }
+  }
+}
+```
+
+Restart Claude Desktop, and the three tools appear under the tools icon. `--prefix` makes npm run from the project folder, so `.env` and the TypeScript path aliases are found. `-s` keeps npm's own output off stdout, where it would break the protocol. Values in the config's `env` override `.env`.
+
 ## Security
 
 - **Sign-in:** Auth.js with GitHub OAuth. Sessions are JWTs in an encrypted, httpOnly cookie (`Secure` on HTTPS, `SameSite=Lax`).
@@ -150,7 +202,7 @@ docker-compose.yml
 | 6 | AI summary (streaming) | ✅ Done | `src/server/ai.ts`, `src/server/retry.ts`, `src/server/prompts.ts`, `src/app/api/profiles/[login]/summary/route.ts`, `src/components/dashboard/summary-panel.tsx` |
 | 7 | Embeddings and RAG | ✅ Done | `src/server/rag/` (embedding job, search, SQL builders), `src/server/ai.ts` (`embedTexts`), `src/app/api/search/route.ts` |
 | 8 | Chat agent with citations | ✅ Done | `src/server/agent/` (loop, tools, citations), `src/app/api/chat/route.ts`, `src/app/api/conversations/`, `src/components/chat/` |
-| 9 | MCP server | ⏳ | — |
+| 9 | MCP server | ✅ Done | `mcp/server.ts` (reuses `src/server/agent/tools.ts`) |
 | 10 | SaaS plans and usage limits | ⏳ | — |
 | 11 | Docker, CI and deploy | ⏳ | — |
 

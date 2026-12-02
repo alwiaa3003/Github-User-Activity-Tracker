@@ -83,3 +83,12 @@ One line per decision: what was chosen, and why.
 - Prompt injection: tool results escape GitHub text, carry an explicit "data, not instructions" note, and the system prompt has high-priority rules against following instructions found in data. The answer renderer never injects HTML; links are only built from stored citation URLs.
 - Streaming uses NDJSON lines (`conversation`, `tool`, `text`, `done`, `error`) over a plain `fetch` stream: simple to read and parse, no extra library.
 - Up-front problems (not signed in, invalid input, AI not configured, unknown conversation) return normal JSON errors before the stream starts.
+
+## Phase 9 — MCP server
+
+- The MCP server lives in `/mcp` inside the same package (not a separate package): it imports the agent's tool definitions and the database layer directly, so the web chat and MCP can never drift apart.
+- It runs with `tsx --conditions=react-server`, which lets the shared server modules keep their `import "server-only"` guard (that package is a no-op under the `react-server` condition).
+- MCP has no login, so the server acts as one existing app user named by `MCP_USER_LOGIN`; if that user doesn't exist it exits with a clear message. Plan limits and data scoping are the same as in the web app.
+- Tool results are JSON text plus a `sources` list (ref → title, URL, repo, date), because MCP clients don't post-process `[ref]` markers.
+- Tool inputs use the same zod schemas as the chat agent (the MCP SDK validates them first, and `runTool` validates again).
+- stdout is reserved for the protocol: `@next/env`'s "Loaded env" message is silenced and all logs go to stderr. The documented launch command (`npm --prefix <dir> run -s mcp`) was verified end to end with the SDK's own stdio client, including on Windows via `cmd /c`.

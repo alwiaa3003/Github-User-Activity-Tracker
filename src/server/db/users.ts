@@ -34,6 +34,12 @@ export async function getUserById(id: string): Promise<UserRow | null> {
   return rows[0] ?? null;
 }
 
+/** Case-insensitive lookup by GitHub username (used by the MCP server). */
+export async function getUserByLogin(login: string): Promise<UserRow | null> {
+  const rows = await query<UserRow>("SELECT * FROM users WHERE lower(login) = lower($1) LIMIT 1", [login]);
+  return rows[0] ?? null;
+}
+
 export async function setUserPlan(id: string, plan: Plan): Promise<UserRow | null> {
   const rows = await query<UserRow>("UPDATE users SET plan = $2 WHERE id = $1 RETURNING *", [
     id,

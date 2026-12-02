@@ -27,6 +27,11 @@ export class SourceRegistry {
     return this.sources.length;
   }
 
+  /** Every registered source (used by the MCP server, whose clients cite by URL). */
+  all(): { ref: number; title: string; url: string | null; repo: string; date: string }[] {
+    return this.sources.map((s) => ({ ref: s.n, title: s.title, url: s.url, repo: s.repoName, date: s.occurredAt.slice(0, 10) }));
+  }
+
   /**
    * The citations actually used in `text`, in order of first appearance.
    * Accepts [3] and grouped forms like [1, 3] or [1][2]; unknown numbers are ignored.

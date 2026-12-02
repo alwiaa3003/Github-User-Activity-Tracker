@@ -30,7 +30,7 @@ export type AgentTool = {
   name: string;
   description: string;
   parameters: Record<string, unknown>;
-  input: z.ZodType;
+  input: z.ZodObject;
   run: (args: never, ctx: ToolContext) => Promise<unknown>;
 };
 
