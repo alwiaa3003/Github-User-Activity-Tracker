@@ -2,7 +2,7 @@
 
 A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see that developer's recent activity (pushes, pull requests, issues, comments) on a dashboard. You get a short AI-written summary, and you can chat with the data in plain English ("What did she work on last week?", "Compare these two developers"). Every answer cites the real commits and PRs it came from.
 
-> **Status:** Phases 1–2 of 11 are done (foundation, database). Later sections of this README fill in as each phase lands.
+> **Status:** Phases 1–3 of 11 are done. Later sections of this README fill in as each phase lands.
 
 ## Tech stack
 
@@ -92,6 +92,16 @@ All variables are listed with comments in [`.env.example`](.env.example). None o
 | `MCP_USER_LOGIN` | Which app user the MCP server acts as | Your GitHub username |
 | `GITHUB_TOKEN` | Optional: MCP server's own GitHub access | <https://github.com/settings/tokens> |
 
+## Security
+
+- **Sign-in:** Auth.js with GitHub OAuth. Sessions are JWTs in an encrypted, httpOnly cookie (`Secure` on HTTPS, `SameSite=Lax`).
+- **Every page and API route is protected.** `src/proxy.ts` redirects signed-out visitors to `/signin` and answers API calls with `401`. Each route also calls `requireUser()` before doing anything.
+- **Secrets stay on the server.** No env variable uses the `NEXT_PUBLIC_` prefix. The user's GitHub token lives only inside the encrypted cookie and is read server-side; `/api/auth/session` never includes it.
+- **Input validation:** every body and URL parameter is checked with zod (`src/lib/validation.ts`). Bodies are capped at 16 KB.
+- **Rate limiting:** per-user limits per minute (reads 120, GitHub calls 10, AI calls 10) return `429` with `Retry-After`.
+- **Headers:** Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, a strict Referrer-Policy, Permissions-Policy, and HSTS in production.
+- **Errors:** unexpected errors are logged on the server and returned as a generic message, so no internals leak.
+
 ## Project structure
 
 ```text
@@ -114,7 +124,7 @@ docker-compose.yml
 | --- | --- | --- | --- |
 | 1 | Foundation | ✅ Done | `src/app`, `docker-compose.yml`, `.env.example`, `src/app/api/health/route.ts` |
 | 2 | Database schema and migrations | ✅ Done | `migrations/`, `scripts/migrate.ts`, `src/server/db/` |
-| 3 | Auth and security | ⏳ | — |
+| 3 | Auth and security | ✅ Done | `src/auth.ts`, `src/proxy.ts`, `src/server/session.ts`, `src/server/http.ts`, `src/server/rate-limit.ts`, `src/lib/validation.ts`, `next.config.ts` (headers) |
 | 4 | GitHub integration | ⏳ | — |
 | 5 | Dashboard UI | ⏳ | — |
 | 6 | AI summary (streaming) | ⏳ | — |

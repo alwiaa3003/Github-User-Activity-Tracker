@@ -13,3 +13,16 @@ One line per decision: what was chosen, and why.
 - Row types mirror the SQL columns in snake_case; bigint ids come back as strings (node-postgres default, avoids precision loss).
 - Tests use Vitest 5; `@types/node` was bumped to `^22` to match the Node 22 runtime and Vitest's peer requirement.
 - DB integration tests run against PGlite (Postgres + pgvector compiled to WASM) through its wire-protocol server, then against Neon. They live outside the repo because they need a database; unit tests in the repo mock the DB.
+
+## Phase 3 — Auth and security
+
+- Auth.js v5 (`next-auth@beta`, the version that supports the App Router and Next 16) with JWT sessions: no session table, the session lives in an encrypted (JWE), httpOnly, SameSite=Lax cookie that is `Secure` on HTTPS.
+- The user's GitHub OAuth token is stored inside that encrypted cookie and read on the server with `getToken()`. The `session` callback never copies it, so `/api/auth/session` and the browser never see it (verified by a smoke test).
+- GitHub OAuth uses the default scopes (`read:user user:email`), the least privilege needed to read public activity.
+- Two layers of protection: `src/proxy.ts` (Next 16's renamed middleware) blocks signed-out requests, and every API route calls `requireUser()` again, which also checks the user still exists in the database.
+- The proxy only decrypts the cookie (no database access), as Next recommends keeping proxy code light.
+- Rate limiting is an in-memory fixed window per user and bucket (read 120/min, GitHub 10/min, AI 10/min). Free and dependency-free; on multi-instance serverless hosts each instance counts separately, which is acceptable because the hard plan limits are enforced in Postgres.
+- CSP uses `'unsafe-inline'` for scripts because Next.js injects inline bootstrap scripts; a nonce-based CSP would force every page to be dynamically rendered. Everything else is locked to `'self'` plus GitHub avatars.
+- Cache Components and Partial Prefetching (create-next-app defaults) were turned off: every page here depends on the signed-in user, and the classic dynamic rendering model is simpler to read and learn.
+- `next typegen` runs before `tsc` in `npm run typecheck`, so typed route helpers like `PageProps<"/signin">` are always up to date.
+- The sign-in page only redirects to same-site paths (`/…`, not `//…`) to prevent open redirects.
