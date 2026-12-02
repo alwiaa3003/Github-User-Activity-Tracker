@@ -246,7 +246,12 @@ export async function runModelStep(input: {
         ai.models.generateContentStream({
           model,
           contents: input.history,
-          config: { systemInstruction: input.system, tools: [{ functionDeclarations }], maxOutputTokens: 4096 },
+          config: {
+            systemInstruction: input.system,
+            // With no tools (the forced final step) the field is left out entirely.
+            ...(functionDeclarations.length ? { tools: [{ functionDeclarations }] } : {}),
+            maxOutputTokens: 4096,
+          },
         }),
       retryOptions,
     );

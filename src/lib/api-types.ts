@@ -56,3 +56,23 @@ export type RefreshProfileResponse = {
 };
 
 export type ApiErrorBody = { error: { code: string; message: string } };
+
+export type ChatCitation = { n: number; eventId: string; url: string | null; title: string };
+
+export type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  citations: ChatCitation[];
+  createdAt: string;
+};
+
+export type ConversationSummary = { id: string; title: string; updatedAt: string };
+
+/** One line of the POST /api/chat NDJSON stream. */
+export type ChatStreamEvent =
+  | { type: "conversation"; id: string; title: string }
+  | { type: "tool"; name: string; status: "start" | "done" | "error" }
+  | { type: "text"; delta: string }
+  | { type: "done"; messageId: string; citations: ChatCitation[] }
+  | { type: "error"; code: string; message: string };

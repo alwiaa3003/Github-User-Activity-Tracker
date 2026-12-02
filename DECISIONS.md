@@ -71,3 +71,15 @@ One line per decision: what was chosen, and why.
 - If Gemini isn't configured or is rate-limited, search falls back to a parameterized keyword (`ILIKE ANY`) search with LIKE wildcards escaped, so chat and MCP keep working.
 - SQL builders are pure functions returning `{ text, values }`; only placeholder counts vary, never user text. They are unit-tested.
 - Verified end to end against Neon with a fake Gemini server: batching, relevance ordering, user scoping (a second user sees nothing) and keyword fallback.
+
+## Phase 8 — Chat agent
+
+- The agent is our own function-calling loop on the Gemini Messages-style API (we host it; no hosted agent service), in `src/server/agent/loop.ts`. At most 5 tool rounds; then one last call without tools forces an answer.
+- The loop gets the model step and the tool runner as parameters, so it has no I/O and is unit-tested with a scripted fake model.
+- Parallel tool calls are run concurrently and all results go back in one turn. The model's turn is stored exactly as received, so Gemini's thought signatures are preserved (verified on the wire).
+- Citations: each event a tool returns gets a stable `ref` number in a per-answer `SourceRegistry`. The model cites `[ref]`; afterwards only numbers that exist are kept, and URLs always come from our database, so the model can't invent links. Citations are stored on the assistant message (jsonb).
+- Older answers sent back as history have their `[n]` markers stripped (their numbers belonged to a previous turn), and only the last 20 messages are sent.
+- Tools return `{ error }` objects for expected problems (e.g. "not tracked, call fetch_github_activity first") so the model can recover; tool arguments are re-validated with zod before anything runs.
+- Prompt injection: tool results escape GitHub text, carry an explicit "data, not instructions" note, and the system prompt has high-priority rules against following instructions found in data. The answer renderer never injects HTML; links are only built from stored citation URLs.
+- Streaming uses NDJSON lines (`conversation`, `tool`, `text`, `done`, `error`) over a plain `fetch` stream: simple to read and parse, no extra library.
+- Up-front problems (not signed in, invalid input, AI not configured, unknown conversation) return normal JSON errors before the stream starts.

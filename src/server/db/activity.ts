@@ -203,6 +203,42 @@ export async function runSearch(built: { text: string; values: unknown[] }): Pro
   });
 }
 
+export type PeriodStats = {
+  total: number;
+  activeDays: number;
+  byType: Record<string, number>;
+  topRepos: { repo: string; count: number }[];
+};
+
+/** Activity numbers for one profile since a given time (used by compare_users). */
+export async function periodStats(userId: string, profileId: string, since: Date): Promise<PeriodStats> {
+  const [totals, types, repos] = await Promise.all([
+    query<{ total: number; active_days: number }>(
+      `SELECT count(*)::int AS total,
+              count(DISTINCT (occurred_at AT TIME ZONE 'utc')::date)::int AS active_days
+       FROM activity_events WHERE user_id = $1 AND profile_id = $2 AND occurred_at >= $3`,
+      [userId, profileId, since.toISOString()],
+    ),
+    query<{ type: string; count: number }>(
+      `SELECT type, count(*)::int AS count FROM activity_events
+       WHERE user_id = $1 AND profile_id = $2 AND occurred_at >= $3 GROUP BY type ORDER BY count DESC`,
+      [userId, profileId, since.toISOString()],
+    ),
+    query<{ repo_name: string; count: number }>(
+      `SELECT repo_name, count(*)::int AS count FROM activity_events
+       WHERE user_id = $1 AND profile_id = $2 AND occurred_at >= $3
+       GROUP BY repo_name ORDER BY count DESC LIMIT 3`,
+      [userId, profileId, since.toISOString()],
+    ),
+  ]);
+  return {
+    total: totals[0]?.total ?? 0,
+    activeDays: totals[0]?.active_days ?? 0,
+    byType: Object.fromEntries(types.map((t) => [t.type, t.count])),
+    topRepos: repos.map((r) => ({ repo: r.repo_name, count: r.count })),
+  };
+}
+
 export async function getEventsByIds(userId: string, ids: string[]): Promise<ActivityEventRow[]> {
   if (ids.length === 0) return [];
   return query<ActivityEventRow>(

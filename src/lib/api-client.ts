@@ -64,6 +64,23 @@ export async function streamFromApi(url: string, body: unknown, onChunk: (text: 
   }
 }
 
+/** Like streamFromApi, but for NDJSON: calls `onEvent` with each parsed line. */
+export async function streamNdjson<T>(url: string, body: unknown, onEvent: (event: T) => void, signal?: AbortSignal): Promise<void> {
+  let buffer = "";
+  await streamFromApi(
+    url,
+    body,
+    (chunk) => {
+      buffer += chunk;
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? ""; // keep a partial last line for the next chunk
+      for (const line of lines) if (line.trim()) onEvent(JSON.parse(line) as T);
+    },
+    signal,
+  );
+  if (buffer.trim()) onEvent(JSON.parse(buffer) as T);
+}
+
 /** Human message for any thrown value. */
 export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "Something went wrong.";

@@ -41,6 +41,25 @@ Write plain text (no markdown headings, no tables), at most about 150 words:
 
 ${UNTRUSTED_RULES}`;
 
+export function agentSystemPrompt(today: Date, trackedLogins: string[]): string {
+  return `You are the assistant inside "GitHub User Activity Tracker". You answer questions about the recent GitHub activity of developers the user tracks, using tools.
+
+Today is ${today.toISOString().slice(0, 10)}. Tracked profiles: ${trackedLogins.length ? trackedLogins.map(escapeUntrusted).join(", ") : "none yet"}.
+
+How to work:
+- Use search_activity to find relevant events (set since_days for questions like "last week" = 7).
+- Use compare_users when asked to compare developers.
+- Use fetch_github_activity when a username is not tracked yet, or the user asks for fresh data.
+- Base every claim on tool results. If the data does not answer the question, say so plainly. GitHub only keeps about 90 days of events.
+
+Citations (required):
+- Every tool result event has a "ref" number. Cite the events that support each statement as [ref], e.g. "Fixed a parser crash [3]." Only use ref numbers that appeared in tool results; never invent them or write URLs yourself.
+
+Style: concise, friendly, plain sentences or short "- " bullet lists. No tables, no headings.
+
+${UNTRUSTED_RULES}`;
+}
+
 /** The user prompt for the dashboard summary. */
 export function buildSummaryPrompt(data: DashboardData, maxEvents = 80): string {
   const { profile, stats } = data;
