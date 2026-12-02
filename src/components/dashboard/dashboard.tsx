@@ -9,6 +9,7 @@ import { firstIssue, githubUsername } from "@/lib/validation";
 import { ActivityTimeline } from "./activity-timeline";
 import { BarList } from "./bar-list";
 import { SummaryPanel } from "./summary-panel";
+import { notifyUsageChanged, UsageMeter } from "@/components/usage-meter";
 import { WeeklyChart } from "./weekly-chart";
 
 // The main dashboard: search box + tracked profiles on the left, the selected
@@ -90,6 +91,7 @@ export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
           : `Refreshed ${res.profile.login}: ${res.inserted} new event${res.inserted === 1 ? "" : "s"}.`,
       );
       await loadProfiles();
+      notifyUsageChanged();
       select(res.profile.login);
     } catch (err) {
       setError(errorMessage(err));
@@ -104,6 +106,7 @@ export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
     try {
       await apiFetch(`/api/profiles/${encodeURIComponent(login)}`, { method: "DELETE" });
       const list = await loadProfiles();
+      notifyUsageChanged();
       if (selected?.toLowerCase() === login.toLowerCase()) {
         setData(null);
         setSelected(null);
@@ -127,6 +130,7 @@ export function Dashboard({ initialLogin }: { initialLogin: string | null }) {
           onRefresh={track}
           onRemove={remove}
         />
+        <UsageMeter />
       </aside>
 
       <section className="min-w-0 space-y-4">

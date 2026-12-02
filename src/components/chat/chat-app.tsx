@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, errorMessage, streamNdjson } from "@/lib/api-client";
 import type { ChatMessage, ChatStreamEvent, ConversationSummary } from "@/lib/api-types";
 import { CHAT_MESSAGE_MAX_CHARS } from "@/lib/validation";
+import { notifyUsageChanged, UsageMeter } from "@/components/usage-meter";
 import { CitationList, MessageContent } from "./message-content";
 
 // Chat page: conversation list on the left, messages and composer on the right.
@@ -142,6 +143,7 @@ export function ChatApp({ initialConversationId }: { initialConversationId: stri
       setMessages((m) => m.filter((msg) => msg.id !== assistantId || msg.content));
     } finally {
       setStreaming(false);
+      notifyUsageChanged();
     }
   }
 
@@ -167,6 +169,7 @@ export function ChatApp({ initialConversationId }: { initialConversationId: stri
             </li>
           ))}
         </ul>
+        <UsageMeter />
       </aside>
 
       <section className="flex min-h-[70vh] min-w-0 flex-col rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">

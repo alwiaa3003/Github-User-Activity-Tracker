@@ -2,7 +2,7 @@
 
 A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see that developer's recent activity (pushes, pull requests, issues, comments) on a dashboard. You get a short AI-written summary, and you can chat with the data in plain English ("What did she work on last week?", "Compare these two developers"). Every answer cites the real commits and PRs it came from.
 
-> **Status:** Phases 1–9 of 11 are done. Later sections of this README fill in as each phase lands.
+> **Status:** Phases 1–10 of 11 are done. Later sections of this README fill in as each phase lands.
 
 ## Tech stack
 
@@ -108,9 +108,24 @@ All routes need a signed-in session and return JSON errors shaped like `{ "error
 | `POST /api/search` `{ query, username?, limit? }` | Semantic search over your stored events (keyword fallback if Gemini is unavailable) |
 | `POST /api/chat` `{ message, conversationId? }` | Chat with the agent; streams NDJSON events (`conversation`, `tool`, `text`, `done` with citations, `error`) |
 | `GET /api/conversations` | Your chats |
+| `GET /api/usage` | Plan, limits and today's usage |
+| `POST /api/billing/checkout` | **Billing stub**: always `501` until a payment provider is added |
+| `POST /api/billing/dev-plan` `{ "plan": "free" \| "pro" }` | Development only: switch your own plan (404 in production) |
 | `GET` / `DELETE /api/conversations/:id` | One chat's messages (with citations) / delete it |
 
 GitHub errors are translated: unknown user → `404 github_not_found`, GitHub rate limit → `429 github_rate_limited` with `Retry-After`, network or GitHub outage → `502`.
+
+## Plans and limits
+
+| Plan | Tracked profiles | Chat messages per day | Price |
+| --- | --- | --- | --- |
+| Free | 5 | 20 | $0 |
+| Pro | 50 | 500 | Not purchasable yet (billing is a stub) |
+
+- Limits are enforced on the server. A 6th profile on Free returns `403 plan_limit_profiles`; the 21st chat message of the day returns `429 plan_limit_chat` with `Retry-After`. Daily counters reset at midnight UTC.
+- The same limits apply to the chat agent's tools and to the MCP server.
+- Usage is shown in the dashboard and chat sidebars and on the **Plan** page (`/billing`).
+- **Billing is a stub.** `src/server/billing.ts` explains how to plug in a provider (checkout session, then a webhook calling `setPlanFromBilling`). In development you can switch plans from the Plan page to try the limits.
 
 ## MCP server (use the tools from Claude Desktop)
 
@@ -203,7 +218,7 @@ docker-compose.yml
 | 7 | Embeddings and RAG | ✅ Done | `src/server/rag/` (embedding job, search, SQL builders), `src/server/ai.ts` (`embedTexts`), `src/app/api/search/route.ts` |
 | 8 | Chat agent with citations | ✅ Done | `src/server/agent/` (loop, tools, citations), `src/app/api/chat/route.ts`, `src/app/api/conversations/`, `src/components/chat/` |
 | 9 | MCP server | ✅ Done | `mcp/server.ts` (reuses `src/server/agent/tools.ts`) |
-| 10 | SaaS plans and usage limits | ⏳ | — |
+| 10 | SaaS plans and usage limits | ✅ Done | `src/lib/plans.ts`, `src/server/usage.ts`, `src/server/billing.ts` (stub), `src/app/api/usage/`, `src/app/api/billing/`, `src/app/billing/page.tsx`, `src/components/usage-meter.tsx` |
 | 11 | Docker, CI and deploy | ⏳ | — |
 
 ## Deployment

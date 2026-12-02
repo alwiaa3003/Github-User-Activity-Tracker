@@ -9,6 +9,7 @@ import { createGitHubClient, GitHubError, type GitHubClient } from "./github/cli
 import type { NewActivityEvent } from "./db/activity";
 import { applyPushCommits, needsCommitEnrichment, normalizeEvents, pushRange } from "./github/normalize";
 import { HttpError } from "./http";
+import { assertCanAddProfile } from "./usage";
 
 export type RefreshResult = {
   profile: GithubProfileRow;
@@ -44,6 +45,8 @@ export async function refreshProfile(
 ): Promise<RefreshResult> {
   const gh = options.client ?? createGitHubClient({ token: options.githubToken });
   const existing = await db.profiles.getProfileByLogin(user.id, username);
+  // Plan limit: refreshing a tracked profile is always allowed; a new one must fit.
+  if (!existing) await assertCanAddProfile(user);
 
   try {
     const ghUser = await gh.getUser(username);

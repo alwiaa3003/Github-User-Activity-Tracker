@@ -92,3 +92,14 @@ One line per decision: what was chosen, and why.
 - Tool results are JSON text plus a `sources` list (ref → title, URL, repo, date), because MCP clients don't post-process `[ref]` markers.
 - Tool inputs use the same zod schemas as the chat agent (the MCP SDK validates them first, and `runTool` validates again).
 - stdout is reserved for the protocol: `@next/env`'s "Loaded env" message is silenced and all logs go to stderr. The documented launch command (`npm --prefix <dir> run -s mcp`) was verified end to end with the SDK's own stdio client, including on Windows via `cmd /c`.
+
+## Phase 10 — SaaS plans and usage limits
+
+- Plans are defined once in `src/lib/plans.ts` (shared by API and UI): Free = 5 tracked profiles and 20 chat messages per UTC day; Pro = 50 and 500 (Pro numbers are a sensible placeholder).
+- The plan lives on `users.plan` (from migration 001); chat usage lives in `usage_counters` (migration 002). No extra migration was needed.
+- Chat messages are counted with one atomic SQL statement (increment only while below the limit) before anything is written, so a blocked message creates no conversation, and parallel requests can't overshoot. A message is refunded if the AI fails before answering.
+- The profile limit is checked in `refreshProfile()`, so the web API, the chat agent's `fetch_github_activity` tool and the MCP server all enforce it the same way. Refreshing an already-tracked profile is always allowed. (Two simultaneous "add" requests could in theory both pass the count check; with a 10/min GitHub rate limit per user this is an accepted, harmless edge case.)
+- Limit errors are clear and specific: `403 plan_limit_profiles`, and `429 plan_limit_chat` with `Retry-After` until midnight UTC.
+- Billing is a clearly marked stub (`src/server/billing.ts`, `POST /api/billing/checkout` → 501) with step-by-step notes for adding a real provider later. Nothing is ever charged.
+- For trying the limits, `POST /api/billing/dev-plan` switches your own plan, but only outside production builds (it returns 404 in production; verified).
+- Usage is shown by a small meter (dashboard and chat sidebars) that refreshes after actions that use quota, and on the `/billing` page.

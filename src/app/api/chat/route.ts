@@ -13,6 +13,7 @@ import { db } from "@/server/db";
 import { enforceRateLimit, HttpError, parseBody, route } from "@/server/http";
 import { agentSystemPrompt } from "@/server/prompts";
 import { requireUser } from "@/server/session";
+import { consumeChatMessage, refundChatMessage } from "@/server/usage";
 
 // Tool calls (GitHub fetches, embeddings) can take a while.
 export const maxDuration = 60;
@@ -23,11 +24,15 @@ export const POST = route(async (req) => {
   const { conversationId, message } = await parseBody(req, chatBody);
   if (!isAiConfigured()) throw aiErrorToHttp(new AiError("not_configured", "AI features are not set up on this server yet (GEMINI_API_KEY is missing)."));
 
-  // Load or create the conversation (always owned by this user).
-  const conversation = conversationId
-    ? await db.conversations.getConversation(user.id, conversationId)
-    : await db.conversations.createConversation(user.id, titleFrom(message));
-  if (!conversation) throw new HttpError(404, "Conversation not found.", "not_found");
+  // An existing conversation must belong to this user.
+  const existing = conversationId ? await db.conversations.getConversation(user.id, conversationId) : null;
+  if (conversationId && !existing) throw new HttpError(404, "Conversation not found.", "not_found");
+
+  // Plan limit: counts this message (atomically), or 429 if today's allowance is used up.
+  // Checked before anything is written, so a blocked message leaves no trace.
+  await consumeChatMessage(user);
+
+  const conversation = existing ?? (await db.conversations.createConversation(user.id, titleFrom(message)));
 
   const previous = await db.messages.listMessages(user.id, conversation.id);
   await db.messages.addMessage(user.id, conversation.id, "user", message);
@@ -59,6 +64,8 @@ export const POST = route(async (req) => {
       } catch (err) {
         const message = err instanceof AiError ? err.message : "Something went wrong while answering. Please try again.";
         if (!(err instanceof AiError)) console.error("Chat failed:", err);
+        // No answer was produced, so this message shouldn't count toward the daily limit.
+        await refundChatMessage(user).catch(() => {});
         send({ type: "error", code: err instanceof AiError ? `ai_${err.kind}` : "internal", message });
       } finally {
         controller.close();
