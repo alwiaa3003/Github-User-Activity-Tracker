@@ -1,5 +1,7 @@
 # GitHub User Activity Tracker
 
+**Live demo:** https://github-user-activity-tracker.vercel.app
+
 A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see that developer's recent activity (pushes, pull requests, issues, comments) on a dashboard. You get a short AI-written summary, and you can chat with the data in plain English ("What did she work on last week?", "Compare these two developers"). Every answer cites the real commits and PRs it came from.
 
 > **Status:** All 11 phases are done. Decisions and their reasons are listed in [`DECISIONS.md`](DECISIONS.md).
