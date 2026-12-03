@@ -4,7 +4,7 @@
 
 A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see that developer's recent activity (pushes, pull requests, issues, comments) on a dashboard. You get a short AI-written summary, and you can chat with the data in plain English ("What did she work on last week?", "Compare these two developers"). Every answer cites the real commits and PRs it came from.
 
-> **Status:** All 11 phases are done. Decisions and their reasons are listed in [`DECISIONS.md`](DECISIONS.md).
+> **Status:** All 11 phases are done.
 
 ## Features
 
@@ -36,7 +36,7 @@ A full-stack AI SaaS. Sign in with GitHub, enter any GitHub username, and see th
 
 Prerequisites: Node.js 22 or newer and npm. Docker is optional.
 
-You'll need these free accounts and keys (all listed in [`.env.example`](.env.example)):
+You'll need these free accounts and keys. Put them in a `.env` file in the project root (every variable is listed under [Environment variables](#environment-variables)):
 
 1. **Neon** (<https://console.neon.tech>): create a project, click *Connect*, turn on *Connection pooling*, and copy the string into `DATABASE_URL`.
 2. **GitHub OAuth app** (<https://github.com/settings/developers> → *New OAuth App*): Homepage `http://localhost:3000`, callback `http://localhost:3000/api/auth/callback/github`. Put the Client ID and secret in `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`.
@@ -45,7 +45,6 @@ You'll need these free accounts and keys (all listed in [`.env.example`](.env.ex
 
 ```bash
 npm install
-cp .env.example .env      # then fill in the values above
 npm run migrate           # creates the tables and enables pgvector
 npm run dev               # http://localhost:3000
 ```
@@ -90,7 +89,7 @@ There's no ORM. The app talks to Postgres with plain SQL through [`pg`](https://
 
 ## Environment variables
 
-All variables are listed with comments in [`.env.example`](.env.example). None of them use the `NEXT_PUBLIC_` prefix, so none are sent to the browser.
+None of the variables use the `NEXT_PUBLIC_` prefix, so none are sent to the browser.
 
 | Variable | Used for | Where to get it |
 | --- | --- | --- |
@@ -231,13 +230,13 @@ Dockerfile, docker-compose.yml, .github/workflows/ci.yml
 npm test
 ```
 
-Unit tests (Vitest, next to the code as `*.test.ts`) cover event normalization, input validation, plan-limit checks, retry/backoff, similarity-search query building, citations, the agent loop, the GitHub client and the Gemini module. GitHub and Gemini are always mocked. The database layer, auth, streaming, MCP and the Docker build were also verified end to end against Neon during development (see `DECISIONS.md`).
+Unit tests (Vitest, next to the code as `*.test.ts`) cover event normalization, input validation, plan-limit checks, retry/backoff, similarity-search query building, citations, the agent loop, the GitHub client and the Gemini module. GitHub and Gemini are always mocked. The database layer, auth, streaming, MCP and the Docker build were also verified end to end against Neon during development.
 
 ## Roadmap: where each phase lives
 
 | # | Phase | Status | Main code |
 | --- | --- | --- | --- |
-| 1 | Foundation | ✅ Done | `src/app`, `docker-compose.yml`, `.env.example`, `src/app/api/health/route.ts` |
+| 1 | Foundation | ✅ Done | `src/app`, `docker-compose.yml`, `src/app/api/health/route.ts` |
 | 2 | Database schema and migrations | ✅ Done | `migrations/`, `scripts/migrate.ts`, `src/server/db/` |
 | 3 | Auth and security | ✅ Done | `src/auth.ts`, `src/proxy.ts`, `src/server/session.ts`, `src/server/http.ts`, `src/server/rate-limit.ts`, `src/lib/validation.ts`, `next.config.ts` (headers) |
 | 4 | GitHub integration | ✅ Done | `src/server/github/client.ts`, `src/server/github/normalize.ts`, `src/server/profiles-service.ts`, `src/app/api/profiles/` |
@@ -256,7 +255,7 @@ The `Dockerfile` builds a small production image from Next.js's standalone outpu
 Run the whole stack locally (Postgres + pgvector, migrations, app):
 
 ```bash
-cp .env.example .env     # fill in AUTH_* and GEMINI_API_KEY; DATABASE_URL is overridden for the container
+# create .env first (see Environment variables); DATABASE_URL is overridden for the container
 docker compose up --build
 # -> http://localhost:3000   (register a GitHub OAuth app with this callback URL)
 ```

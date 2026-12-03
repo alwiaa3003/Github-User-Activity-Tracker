@@ -23,7 +23,6 @@ yarn-error.log*
 .pnpm-debug.log*
 
 .env*
-!.env.example
 
 .vercel
 
@@ -32,3 +31,4 @@ next-env.d.ts
 
 AGENTS.md
 CLAUDE.md
+DECISIONS.md

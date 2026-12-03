@@ -3,7 +3,7 @@ import type { PoolConfig } from "pg";
 export function getDbConfig(overrides: PoolConfig = {}, env: NodeJS.ProcessEnv = process.env): PoolConfig {
   const raw = env.DATABASE_URL;
   if (!raw) {
-    throw new Error("DATABASE_URL is not set. Copy .env.example to .env and fill it in.");
+    throw new Error("DATABASE_URL is not set. Add it to .env.");
   }
 
   const url = new URL(raw);
